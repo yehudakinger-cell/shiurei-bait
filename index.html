@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>שיעורי בית</title>
+<meta name="claude:search" content="מעקב שיעורי בית ומבחנים בעברית. מדביקים הודעה מהמורה והיא מתפרקת למשימות עם תתי-משימות, מציג משימה אחת להתחיל עכשיו עם טיימר, תכנון שבועי לפי זמן פנוי, חזרות לפני מבחנים וגיבוי. דומה ליומן תלמיד או מתכנן לימודים.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<script src="boot.js"></script>
+<script src="version.js"></script>
+<style>
+/* VOICE: רגוע, ממוקד, בלי רעש. משימה אחת בכל פעם.
+   IDEA: יומן תלמיד עם מרקר צהוב – מה שמסומן הוא מה שעושים עכשיו.
+   PICTURE: כרטיס "עכשיו" גדול עם הצעד הראשון וטיימר עגול.
+   COLOUR and TYPE: דיו כחול עמוק, נייר לבן, מרקר צהוב. Rubik.
+   LAYOUT: עמודה אחת: עכשיו, הדבקה, שבוע, רשימה, הגדרות. */
+:root{color-scheme:light dark;--bg:light-dark(#f7f6f1,#0e1422);--card:light-dark(#fff,#172036);--ink:light-dark(#12204a,#e8ecf7);--mut:light-dark(#5a6482,#9aa5c2);--line:light-dark(#e3e1d8,#27324d);--hl:#ffe14d;--hlInk:#12204a;--red:light-dark(#c2361f,#ff7a63);--ok:light-dark(#1f7a4d,#5ad19a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:760px;margin:0 auto;padding:20px max(4vw,14px) 80px}
+h1{font-size:34px;line-height:1.05;margin:4px 0 2px;font-weight:800}
+h2{font-size:20px;margin:28px 0 10px}
+.sub{color:var(--mut);margin:0 0 16px;font-size:15px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.now{padding:22px;display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:18px;align-items:center}
+.lab{font-size:14px;color:var(--mut)}
+.now .t{font-size:28px;font-weight:800;line-height:1.15;margin:4px 0}
+.mark{background:linear-gradient(transparent 55%,var(--hl) 55%);color:inherit;padding:0 2px}
+.step{font-size:17px;margin:8px 0 12px}
+.steps{list-style:none;padding:0;margin:8px 0 12px;max-height:240px;overflow:auto}.steps li{margin:3px 0}.steps button{width:100%;text-align:start;justify-content:flex-start;font-weight:400;min-height:40px}.steps .sd{opacity:.55;text-decoration:line-through}.steps .cur{outline:2px solid var(--hl);font-weight:700}
+.ring{position:relative;width:150px;height:150px}.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .v{position:absolute;inset:0;display:grid;place-items:center;text-align:center;font-size:28px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
+.ring .v small{display:block;font-size:13px;font-weight:400;color:var(--mut)}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 16px;cursor:pointer;font-size:17px;font-weight:600}
+.now .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}.now .row .pri{grid-column:1/-1;min-height:58px;font-size:20px;font-weight:800}
+button.pri{background:var(--hl);color:var(--hlInk);border-color:transparent;font-weight:700}
+button.bad{color:var(--red)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #4d7cff;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+input,select{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 10px;width:100%}
+textarea{width:100%;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px;resize:vertical}
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.form .full{grid-column:1/-1}
+.form label{font-size:14px;color:var(--mut);display:grid;gap:4px}
+.week{display:grid;gap:8px}.wd{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px}.wd .bar{height:12px;margin:0;border-radius:6px}.wd .bar i{top:0;right:0;left:auto;height:100%}.wd span:last-child{color:var(--mut);font-variant-numeric:tabular-nums}
+.grp{font-size:14px;font-weight:700;color:var(--mut);padding:14px 0 2px}.grp.late{color:var(--red)}
+details.add[open] summary{margin-bottom:6px}
+.day{text-align:center;font-size:13px}
+.bar{height:100px;background:var(--line);border-radius:8px;position:relative;overflow:hidden;margin-bottom:4px}
+.bar i{position:absolute;inset-inline:0;bottom:0;background:var(--ink)}
+.bar i.over{background:var(--red)}
+.day b{display:block;font-size:14px}
+ul{list-style:none;padding:0;margin:0}
+li.it{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+li.it .chk{width:34px;height:34px;min-height:34px;margin:5px;padding:0;font-size:18px;border-radius:50%;border:2px solid var(--mut)}li.it .chk:hover{background:var(--hl)}
+li.it .body{cursor:pointer;border-radius:8px}
+li.it .nm{font-weight:500}
+.meta{font-size:13px;color:var(--mut)}
+.late{color:var(--red);font-weight:700}
+.tag{font-size:12px;border-radius:99px;padding:2px 8px;background:var(--hl);color:var(--hlInk);margin-inline-start:6px}
+.prog{height:6px;background:var(--line);border-radius:6px;overflow:hidden;margin-top:4px;max-width:220px}.prog i{display:block;height:100%;background:var(--ok)}
+.subs label{display:flex;gap:10px;align-items:center;min-height:40px;font-size:15px}
+.subs input{width:22px;min-height:22px;flex:none}
+.empty{color:var(--mut);padding:14px 0}
+.stat{font-size:14px;color:var(--mut);margin-top:8px}
+details.card{margin-top:12px;padding:0 18px}summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;list-style:none}summary::-webkit-details-marker{display:none}
+details.card>summary{font-size:20px;font-weight:800;min-height:68px;padding:12px 2px;gap:12px}details.card>summary::after{content:"‹";margin-inline-start:auto;font-size:30px;font-weight:400;line-height:1;color:var(--mut);transition:transform .25s;flex:none}details.card[open]>summary::after{transform:rotate(-90deg)}details.card>summary .ic{font-size:24px;line-height:1}details.card[open]{padding-bottom:16px}
+details p{margin:6px 0;font-size:15px}
+.pv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:14px;margin-top:10px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}
+.pv label{font-size:14px;color:var(--mut);display:grid;gap:4px}.pv .full{grid-column:1/-1}.pv input,.pv select,.pv textarea{background:var(--card)}
+.pvh{grid-column:1/-1;display:flex;gap:8px;align-items:center}.pvh .x{margin-inline-start:auto;min-height:36px;font-size:14px}
+.pvd{border-bottom:1px solid var(--line)}.pvd>summary{display:flex;gap:10px;justify-content:space-between;align-items:center;min-height:52px;font-weight:400;padding:6px 0}.pvs{display:grid}.pvd[open]>summary{border-bottom:0}.pvd .pv{margin:0 0 10px}
+.hint{font-size:13px;color:var(--mut)}.hint.bad{color:var(--red);font-weight:700}.pv.warn input[type=date]{outline:2px solid var(--red)}
+.pv.dup{opacity:.55}
+.caps{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.caps label{font-size:13px;text-align:center;color:var(--mut)}
+.toast{position:fixed;bottom:16px;inset-inline:16px;max-width:440px;margin:auto;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;display:none;justify-content:space-between;gap:10px;align-items:center;z-index:9}
+.toast button{background:transparent;color:var(--bg);border-color:var(--bg);min-height:36px}
+.dlg{position:fixed;inset:0;background:rgba(10,15,30,.55);display:none;align-items:flex-start;justify-content:center;padding:16px;overflow:auto;z-index:8}
+.dlg .card{width:100%;max-width:560px;margin-top:4px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media(max-width:600px){.now{grid-template-columns:1fr;position:relative}.now .t{font-size:24px}.ring{position:absolute;top:16px;inset-inline-end:16px;width:84px;height:84px}.ring .v{font-size:17px}.ring .v small{font-size:11px}.now>div:first-child>.lab:first-child,.now>div:first-child>.t,.now>div:first-child>.t+.lab{margin-inline-end:96px}.form{grid-template-columns:1fr}h1{font-size:30px}.pv{grid-template-columns:1fr}.caps{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(prefers-reduced-motion:no-preference){.ring circle{transition:stroke-dashoffset .9s linear}
+button,summary,li.it .body{-webkit-tap-highlight-color:transparent}button{position:relative;overflow:hidden;transition:transform .15s cubic-bezier(.3,1.6,.5,1),background-color .2s,box-shadow .2s}
+.tap-light button.press,.tap-light summary.press{filter:brightness(.93);transition-duration:.05s}.tap-light li.it .body.press{background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.tap-strong button.press,.tap-strong summary.press{transform:scale(.93);transition-duration:.06s}.tap-strong button.pri.press{box-shadow:0 0 0 6px color-mix(in srgb,var(--hl) 35%,transparent)}.tap-strong li.it .body.press{background:color-mix(in srgb,var(--hl) 18%,transparent)}
+.rip{position:absolute;border-radius:50%;background:currentColor;opacity:.22;transform:scale(0);animation:rip .55s ease-out forwards;pointer-events:none}@keyframes rip{to{transform:scale(1);opacity:0}}
+.prog i,.bar i{transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.wd .bar i{animation:grow .8s cubic-bezier(.2,.8,.2,1) both}@keyframes grow{from{width:0}}
+.now.enter>*{animation:rise .45s cubic-bezier(.2,.8,.2,1) both}.now.enter>*:nth-child(2){animation-delay:.08s}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+li.it.new{animation:rise .35s cubic-bezier(.2,.8,.2,1) both}
+li.it.leaving{animation:leave .38s ease-in forwards}@keyframes leave{to{opacity:0;transform:translateX(-40px);max-height:0;padding:0}}
+li.it.leaving .chk,.steps button.pop,.chk.pop{animation:pop .35s ease-out}@keyframes pop{40%{transform:scale(1.3);background:var(--ok);color:#fff;border-color:var(--ok)}}
+.pvd{animation:rise .35s both}.pvd:nth-child(2){animation-delay:.03s}.pvd:nth-child(3){animation-delay:.06s}.pvd:nth-child(4){animation-delay:.09s}.pvd:nth-child(n+5){animation-delay:.12s}
+details[open]>:not(summary){animation:rise .3s both}
+.toast{animation:toastIn .35s cubic-bezier(.2,.8,.2,1)}@keyframes toastIn{from{opacity:0;transform:translateY(30px)}}
+.ring.run{animation:breathe 4s ease-in-out infinite}@keyframes breathe{50%{transform:scale(1.04)}}
+.mark{background-size:100% 100%;animation:mark .7s .15s cubic-bezier(.2,.8,.2,1) both}.now:not(.enter) .mark{animation:none}@keyframes mark{from{background-size:0 100%}}
+.cf{position:fixed;width:9px;height:9px;border-radius:2px;pointer-events:none;z-index:20;animation:cf .9s cubic-bezier(.1,.7,.3,1) forwards}@keyframes cf{to{transform:translate(var(--x),var(--y)) rotate(540deg);opacity:0}}
+.dlg .card{animation:rise .3s both}}
+.mark{background-repeat:no-repeat;background-position:right}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px}.gear{min-height:44px;font-size:15px;padding:0 12px;flex:none}
+.srow{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:14px 0;border-bottom:1px solid var(--line);cursor:pointer}.srow:last-child{border-bottom:0}
+.srow b{font-weight:600}.srow small{display:block;color:var(--mut);font-size:13px;margin-top:2px}.srow select{width:auto;min-width:130px;flex:none}
+input.sw{appearance:none;-webkit-appearance:none;width:52px;min-width:52px;height:30px;min-height:30px;border-radius:99px;background:var(--line);position:relative;padding:0;border:0;cursor:pointer;transition:background .2s}
+input.sw::after{content:"";position:absolute;top:3px;right:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:right .2s}
+input.sw:checked{background:var(--ok)}input.sw:checked::after{right:25px}
+#setV h2{margin-top:22px}
+.noanim *,.noanim *::after,.noanim *::before{animation:none!important;transition:none!important}
+svg.i{width:1.3em;height:1.3em;vertical-align:-.3em;flex:none;overflow:visible}svg.i.sm{width:1.05em;height:1.05em;vertical-align:-.18em}
+h2 svg.i{width:1.35em;height:1.35em;margin-inline-end:4px}i[data-ic]{font-style:normal;display:inline-flex}
+details.card>summary .ic{display:inline-flex}details.card>summary .ic svg.i{width:30px;height:30px}
+button svg.i{vertical-align:-.28em}.gear svg.i{width:22px;height:22px}li.it .chk svg.i{width:20px;height:20px}
+button{display:inline-flex;align-items:center;justify-content:center;gap:6px}h2:has(svg.i){display:flex;align-items:center;gap:8px}h2 svg.i,button svg.i,summary svg.i{vertical-align:0;margin:0;display:block}i[data-ic]{align-items:center}summary .ic{align-items:center}.steps button{justify-content:flex-start}
+.notes{list-style:none;padding:0;margin:0}.notes li{padding:8px 0;border-bottom:1px solid var(--line)}.notes li:last-child{border:0}
+#upd p{margin:0 0 10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="top"><h1>שיעורי בית</h1><button id="setB" class="gear" aria-label="הגדרות"><i data-ic="set"></i> הגדרות</button></div>
+<div id="mainV">
+<p class="sub"><span id="streak"></span><br><span id="sync" class="lab">שומר במכשיר</span></p>
+
+<section class="card now" id="now" aria-live="polite"></section>
+<section class="card" id="wr" style="display:none;margin-top:12px"></section>
+
+<details class="card add" id="addBox"><summary><span class="ic" data-ic="add"></span>להוסיף שיעורי בית</summary>
+  <p class="lab" style="margin:0 0 8px">הכי מהיר: להעתיק את ההודעה מהמורה או מהקבוצה ולהדביק כאן. אני אמצא את המשימות, התאריכים והעמודים, ותוכל לבדוק לפני שהן נשמרות.</p>
+  <textarea id="paste" rows="4" aria-label="הודעה להדבקה" placeholder="הדביקו כאן את ההודעה"></textarea>
+  <div class="row" style="margin-top:10px"><button class="pri" id="parseB">לסדר למשימות</button><button id="addB">או להוסיף משימה אחת ידנית</button></div>
+  <div id="prev"></div>
+</details>
+<h2>מה יש לי</h2>
+<div class="card"><ul id="list"></ul><div class="stat" id="acc"></div></div>
+<details class="card" id="doneBox"><summary><span class="ic" data-ic="done"></span><span id="doneSum">בוצעו</span></summary><ul id="dlist"></ul></details>
+
+<h2>התוכנית לשבוע</h2>
+<div class="card"><p class="lab" style="margin:0 0 8px">כמה זמן מתוכנן לכל יום, לפי הזמן הפנוי שהגדרת בהגדרות.</p><div class="week" id="week"></div><div class="stat" id="wkTxt"></div></div>
+
+
+
+</div>
+<div id="setV" hidden>
+<div class="row" style="margin:8px 0 4px"><button id="setX"><i data-ic="back"></i> חזרה למשימות</button></div>
+
+<h2><i data-ic="plan"></i> זמן פנוי ותכנון</h2>
+<div class="card">
+  <p class="lab" style="margin-top:0">כמה דקות פנויות יש לך לשיעורי בית בכל יום. התוכנית לשבוע ממלאת את הימים לפי זה.</p>
+  <div class="caps" id="caps"></div>
+  <label class="srow"><span><b>תאריך כשלא כתוב בהודעה</b><small>מה לשים כשבטקסט שהדבקת אין תאריך</small></span><select data-s="nodue"><option value="1">מחר</option><option value="2">מחרתיים</option><option value="3">בעוד 3 ימים</option><option value="7">בעוד שבוע</option></select></label>
+  <label class="srow"><span><b>איך לחלק הודעה למשימות</b><small>משימה לכל תרגיל = יותר וי קטנים</small></span><select data-s="split"><option value="ex">משימה לכל תרגיל</option><option value="page">משימה לכל עמוד</option></select></label>
+</div>
+
+<h2><i data-ic="timer"></i> טיימר</h2>
+<div class="card">
+  <label class="srow"><span><b>זמן ריכוז</b><small>כמה דקות עד ההפסקה</small></span><select data-s="work"><option value="15">15 דקות</option><option value="20">20 דקות</option><option value="25">25 דקות</option><option value="30">30 דקות</option><option value="45">45 דקות</option><option value="50">50 דקות</option></select></label>
+  <label class="srow"><span><b>זמן הפסקה</b></span><select data-s="brk"><option value="3">3 דקות</option><option value="5">5 דקות</option><option value="10">10 דקות</option><option value="15">15 דקות</option></select></label>
+  <label class="srow"><span><b>צליל בסוף הזמן</b></span><input type="checkbox" class="sw" data-s="sound"></label>
+  <label class="srow"><span><b>רטט בסוף הזמן</b></span><input type="checkbox" class="sw" data-s="vib"></label>
+</div>
+
+<h2><i data-ic="learn"></i> למידה</h2>
+<div class="card">
+  <label class="srow"><span><b>"מה למדת?" אחרי משימה</b><small>שאלה קצרה מהזיכרון. מחזקת את מה שלמדת</small></span><input type="checkbox" class="sw" data-s="learn"></label>
+  <label class="srow"><span><b>חזרות אוטומטיות למבחן</b><small>7, 3 ויום אחד לפני כל מבחן</small></span><input type="checkbox" class="sw" data-s="rev"></label>
+  <label class="srow"><span><b>סיכום שבועי</b><small>בשישי עד ראשון: מה עבד ומה לשנות</small></span><input type="checkbox" class="sw" data-s="wr"></label>
+  <label class="srow"><span><b>להציג רצף ימים</b><small>"רצף של X ימים" בראש המסך</small></span><input type="checkbox" class="sw" data-s="streak"></label>
+</div>
+
+<h2><i data-ic="look"></i> תצוגה ותחושה</h2>
+<div class="card">
+  <label class="srow"><span><b>ערכת צבעים</b></span><select data-s="theme"><option value="auto">לפי הטלפון</option><option value="light">בהיר</option><option value="dark">כהה</option></select></label>
+  <label class="srow"><span><b>גודל טקסט</b></span><select data-s="font"><option value="0.9">קטן</option><option value="1">רגיל</option><option value="1.12">גדול</option><option value="1.25">גדול מאוד</option></select></label>
+  <label class="srow"><span><b>תחושת לחיצה</b><small>מה קורה כשלוחצים על כפתור</small></span><select data-s="tap"><option value="off">בלי</option><option value="light">עדינה</option><option value="strong">חזקה</option></select></label>
+  <label class="srow"><span><b>הנפשות</b><small>תנועה כשמשהו משתנה במסך</small></span><input type="checkbox" class="sw" data-s="anim"></label>
+  <label class="srow"><span><b>קונפטי כשמסיימים</b></span><input type="checkbox" class="sw" data-s="conf"></label>
+</div>
+
+<h2><i data-ic="save"></i> גיבוי ונתונים</h2>
+<div class="card">
+  <p class="lab" style="margin-top:0">גיבוי: מעתיקים את הטקסט ושומרים אותו, למשל בהודעה לעצמך. שחזור: מדביקים אותו בתיבה ולוחצים "שחזור".</p>
+  <div class="row"><button id="bkCopy">העתקת גיבוי</button><button id="bkLoad">שחזור מגיבוי</button></div>
+  <textarea id="bkTxt" rows="3" style="margin-top:8px" aria-label="טקסט גיבוי"></textarea>
+  <div class="row" style="margin-top:12px"><button id="clean">למחוק משימות שבוצעו לפני יותר משבועיים</button><button class="bad" id="wipe">למחוק את כל הנתונים</button></div>
+  <p class="lab" id="notifTxt"></p>
+</div>
+
+<h2><i data-ic="save"></i> עדכונים</h2>
+<div class="card"><div id="upd"><p class="lab" style="margin:0">עדכונים אוטומטיים עובדים באפליקציית האנדרואיד. כאן הדף תמיד בגרסה האחרונה.</p></div></div>
+
+<details class="card" style="margin-top:24px"><summary><span class="ic" data-ic="why"></span>למה זה בנוי ככה (מחקר)</summary>
+<p><b>משימה אחת וצעד ראשון קטן.</b> דחיינות קשורה בעיקר לכמה המשימה מרתיעה ולכמה היא רחוקה (Steel, 2007, מטא-אנליזה). צעד של 2 דקות ותתי-משימות קטנות מורידים את הסף להתחלה.</p>
+<p><b>"מתי ואיפה אתחיל" עם תזכורת.</b> כוונות ביצוע בנוסח "אם X אז אעשה Y" שיפרו ביצוע מטרות באפקט בינוני-גדול (Gollwitzer &amp; Sheeran, 2006). תזכורת בשעה שבחרת מפעילה את הכוונה בזמן הנכון.</p>
+<p><b>תכנון לפי זמן פנוי ותיקון הערכות.</b> אנשים מעריכים בחסר כמה זמן ייקח (כשל התכנון, Buehler ועמיתים, 1994). הטיימר מודד זמן אמיתי, הזמנים מתוקנים לפי היחס שלך, והשבוע מתמלא לפי הדקות הפנויות בכל יום.</p>
+<p><b>חזרות מרווחות למבחן.</b> פיזור למידה על כמה ימים עדיף על לימוד ברצף (Cepeda ועמיתים, 2006). מבחן מקבל חזרות 7, 3 ו-1 ימים לפני, והן זזות איתו.</p>
+<p><b>שליפה מהזיכרון במקום קריאה חוזרת.</b> לנסות להיזכר משפר זכירה לטווח ארוך יותר מקריאה נוספת של החומר (Roediger &amp; Karpicke, 2006; Adesope ועמיתים, 2017, מטא-אנליזה). לכן אחרי כל משימה כותבים מהזיכרון מה למדת, והחזרות מתחילות מדף ריק ומבחן עצמי.</p>
+<p><b>ניסיון לפני לימוד.</b> לנסות לפתור שאלות לפני שלומדים, גם אם טועים, משפר את הלמידה שאחר כך (Richland ועמיתים, 2009). לכן הצעד הראשון של מבחן הוא 3 שאלות לפני שפותחים את החומר.</p>
+<p><b>תרגול מעורב.</b> במתמטיקה, תרגילים מעורבים מכמה נושאים שיפרו ציון במבחן לעומת תרגול נושא אחד בכל פעם (Rohrer ועמיתים, 2020, ניסוי בכיתות). החזרה 3 ימים לפני המבחן בנויה כך.</p>
+<p><b>מכשול ותוכנית (WOOP).</b> לחשוב מראש מה עלול לעצור אותך ומה תעשה אז, מוסיף על כוונות ביצוע בלבד (Oettingen, 2012; Wang ועמיתים, 2021, מטא-אנליזה). השדה "מה עלול לעצור אותי" מופיע על כרטיס "עכשיו".</p>
+<p><b>סיכום שבועי.</b> כמה דקות של רפלקציה על מה עבד שיפרו ביצוע בהמשך (Di Stefano ועמיתים, 2014), והן חלק מרכזי בלמידה בהכוונה עצמית (Zimmerman, 2002). בסוף השבוע מופיעות שתי שאלות, וההחלטה שלך מוצגת בשבוע הבא.</p>
+<p><b>שינה לפני מבחן.</b> שינה אחרי למידה מייצבת זיכרון (Diekelmann &amp; Born, 2010), לכן החזרה האחרונה לא נדחסת ללילה.</p>
+<p><b>לסמן ולראות התקדמות.</b> תחושת התקדמות קטנה ויומית מחזקת מוטיבציה (Amabile &amp; Kramer, 2011).</p>
+<p><b>טיימר 25 + הפסקה 5.</b> פרקי עבודה קצובים עם הפסקות קצרות שומרים על ריכוז; הראיות מתונות, אז אפשר לעצור ולהמשיך מתי שרוצים.</p>
+</details>
+<p class="lab" style="text-align:center;margin-top:20px">שיעורי בית · גרסה <span id="verTxt"></span></p>
+</div>
+</div>
+
+<div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgH"><form class="card form" id="ef">
+  <h2 class="full" id="dlgH" style="margin:0">משימה</h2>
+  <label class="full">מה צריך לעשות<input id="eT" required></label>
+  <label>מקצוע<input id="eS" list="subs"></label>
+  <label>סוג<select id="eK"><option value="hw">שיעורי בית</option><option value="test">מבחן / בוחן</option></select></label>
+  <label>עד מתי<input id="eD" type="date" required></label>
+  <label>כמה זמן זה ייקח (בדקות)<input id="eE" type="number" min="5" step="5" inputmode="numeric"></label>
+  <label class="full">שלבים (שורה לכל שלב)<textarea id="eU" rows="4"></textarea></label>
+  <label class="full">הצעד הראשון (2 דקות)<input id="eF"></label>
+  <label>מתי אתחיל (תזכורת)<input id="eW" type="datetime-local"></label>
+  <label>איפה<input id="eP" placeholder="ליד השולחן"></label>
+  <label>מה עלול לעצור אותי<input id="eO" placeholder="אני נתקע בתרגיל"></label>
+  <label>אז אני…<input id="eA" placeholder="מדלג ומסמן לשאול את המורה"></label>
+  <div class="full row"><button class="pri" type="submit">שמירה</button><button type="button" id="eX">סגירה</button><button type="button" class="bad" id="eDel">מחיקה</button></div>
+</form></div>
+<datalist id="subs"></datalist>
+<div class="dlg" id="newDlg" role="dialog" aria-modal="true" aria-labelledby="newH"><div class="card" style="max-width:440px;margin-top:12vh"><h2 id="newH" style="margin-top:0"></h2><ul id="newL" class="notes"></ul><div class="row" style="margin-top:12px"><button class="pri" id="newOk">מעולה</button></div></div></div>
+<div class="toast" id="toast" role="status"><span id="toastT"></span><button id="undo">ביטול</button></div>
+
+<script>
+{
+//#LOGIC
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const today=()=>ymd(new Date());
+const addD=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return ymd(d)};
+const dayDiff=s=>Math.round((parse(s)-parse(today()))/864e5);
+const DN=['א׳','ב׳','ג׳','ד׳','ה׳','ו׳','ש׳'];
+const now=()=>Date.now();
+const blank=()=>({v:2,tasks:[],log:[],del:{},refl:[],set:{cap:[120,120,120,120,120,60,0],books:[],u:0,work:25,brk:5,sound:true,vib:true,anim:true,conf:true,tap:'light',theme:'auto',font:1,nodue:1,split:'ex',learn:true,rev:true,wr:true,streak:true},timer:null});
+let S=blank();
+
+function norm(x){const s=blank();if(!x||typeof x!=='object')return s;
+  s.tasks=(x.tasks||[]).map(t=>({id:t.id,title:String(t.title||''),subj:t.subj||'',kind:t.kind||'hw',due:t.due||today(),est:+t.est||30,first:t.first||'',where:t.where||'',start:t.start||'',subs:Array.isArray(t.subs)?t.subs:(t.note?String(t.note).split(' · ').map(q=>({t:q,d:false})):[]),done:!!t.done,doneOn:t.doneOn||'',rev:t.rev?1:0,parent:t.parent||0,spent:+t.spent||0,learn:t.learn||'',ob:t.ob||'',ap:t.ap||'',u:+t.u||1,ps:Array.isArray(t.ps)?t.ps:null}));
+  s.log=x.log||[];s.refl=Array.isArray(x.refl)?x.refl:[];s.del=x.del||{};if(x.set)s.set={...s.set,...x.set};s.timer=x.timer||null;return s}
+// merge two states: newest edit per task wins, deletions are kept as tombstones
+function merge(a,b){const m=new Map();
+  for(const t of [...a.tasks,...b.tasks]){const o=m.get(t.id);if(!o||t.u>o.u)m.set(t.id,t)}
+  const del={...a.del};for(const k in b.del)del[k]=Math.max(del[k]||0,b.del[k]);
+  const cut=now()-60*864e5;for(const k in del)if(del[k]<cut)delete del[k];
+  const tasks=[...m.values()].filter(t=>!(del[t.id]>=t.u));
+  const log=(a.log.length>=b.log.length?a.log:b.log);
+  const set=(b.set.u>a.set.u?b.set:a.set);
+  const timer=((b.timer&&b.timer.u)||0)>((a.timer&&a.timer.u)||0)?b.timer:a.timer;
+  const rm=new Map();for(const r of [...(a.refl||[]),...(b.refl||[])]){const o=rm.get(r.wk);if(!o||r.at>o.at)rm.set(r.wk,r)}
+  return{v:2,tasks,log,del,set,timer,refl:[...rm.values()].sort((x,y)=>x.wk.localeCompare(y.wk))}}
+
+function samples(){return S.tasks.filter(t=>t.done&&!t.rev&&t.est>0&&(t.spent||0)>=180).sort((a,b)=>a.doneOn.localeCompare(b.doneOn)).slice(-15).map(t=>({est:t.est,act:t.spent/60}))}
+function ratio(){const L=samples();if(L.length<3)return 1;const r=L.reduce((a,x)=>a+x.act,0)/L.reduce((a,x)=>a+x.est,0);return Math.min(3,Math.max(.5,r))}
+const real=t=>Math.round((t.est||30)*ratio());
+const frac=t=>t.subs.length?t.subs.filter(x=>x.d).length/t.subs.length:0;
+const remain=t=>Math.max(5,Math.round(real(t)*(1-frac(t))-(t.subs.length?0:(t.spent||0)/60)));
+const openT=()=>S.tasks.filter(t=>!t.done).sort((a,b)=>a.due.localeCompare(b.due)||a.id-b.id);
+
+// earliest-deadline-first plan over the next 14 days within free minutes per weekday
+function plan(){const days=[],cap=S.set.cap;const t0=today();
+  for(let i=0;i<14;i++){const d=addD(t0,i);days.push({d,cap:cap[parse(d).getDay()]||0,used:0,items:[]})}
+  const late=[];
+  for(const t of openT()){let r=remain(t);const last=Math.min(13,Math.max(0,dayDiff(t.due)-(dayDiff(t.due)>0?1:0)));
+    // spaced reviews belong on their own day, not earlier
+    const first=t.rev?Math.min(13,Math.max(0,dayDiff(t.due))):0;const lastR=t.rev?first:last;
+    // whole task on one day: earliest day that still has room for all of it
+    for(let i=first;i<=lastR;i++)if(days[i].cap-days[i].used>=r){days[i].used+=r;days[i].items.push({t,m:r});r=0;break}
+    for(let i=first;i<=lastR&&r>0;i++){const f=days[i].cap-days[i].used;if(f<=0)continue;const m=Math.min(f,r);days[i].used+=m;days[i].items.push({t,m});r-=m}
+    if(r>0){if(dayDiff(t.due)<=13&&!t.rev)late.push(t);days[lastR].used+=r;const it=days[lastR].items.find(x=>x.t===t);if(it)it.m+=r;else days[lastR].items.push({t,m:r})}}
+  return{days,late}}
+
+// ---- free text parser (offline, rule based) ----
+const SUBJ=[[/מתמטיק|מתימטיק|(?<![א-ת])חשבון|גאומטרי|גיאומטרי|הנדסה|אלגברה|טריגו/,'מתמטיקה'],[/פיזיק/,'פיזיקה'],[/כימי/,'כימיה'],[/ביולוגי/,'ביולוגיה'],[/מדעי המחשב|מדמ"?ח|תכנות|ג'אווה|java|python|פייתון/i,'מדעי המחשב'],[/אנגלית|english|unit\b/i,'אנגלית'],[/לשון|עברית|דקדוק/,'לשון'],[/ספרות/,'ספרות'],[/היסטורי/,'היסטוריה'],[/תנ"?ך|תורה/,'תנ"ך'],[/אזרחות/,'אזרחות'],[/גאוגרפי|גיאוגרפי/,'גאוגרפיה'],[/ערבית/,'ערבית'],[/מדעים/,'מדעים'],[/תלמוד|גמרא|משנה/,'תלמוד']];
+const BOOKS=['ארכימדס','בני גורן','יואל גבע','גבע','משבצת','מבט לחלוניים','צעדים','קרן לנדאו','דף עבודה','חוברת'];
+const WD={'ראשון':0,'שני':1,'שלישי':2,'רביעי':3,'חמישי':4,'שישי':5,'שבת':6,"א'":0,"ב'":1,"ג'":2,"ד'":3,"ה'":4,"ו'":5};
+const WDre="(ראשון|שני|שלישי|רביעי|חמישי|שישי|שבת|[א-ו]'|[א-ו]׳)";
+function nextWd(w){const d=new Date();let n=(w-d.getDay()+7)%7;if(n===0)n=7;d.setDate(d.getDate()+n);return ymd(d)}
+function findDate(s){
+  let m;const t0=today();
+  if(/מחרתיים/.test(s))return[addD(t0,2),/(עד |ל|ב)?מחרתיים/];
+  if(/(?<![א-ת])(?:ל|עד |)מחר(?![א-ת])/.test(s))return[addD(t0,1),/(עד |ל)?מחר/];
+  if(/(?<![א-ת])(?:ל|עד |)היום(?![א-ת])/.test(s)&&!/היום ה?(ראשון|שני|שלישי|רביעי|חמישי|שישי)/.test(s))return[t0,/(עד |ל)?היום/];
+  if(m=s.match(/בעוד (\d+) ימים/))return[addD(t0,+m[1]),/בעוד \d+ ימים/];
+  if(/שבוע הבא|בעוד שבוע/.test(s))return[addD(t0,7),/(ב|ל)?(שבוע הבא|בעוד שבוע)/];
+  if(m=s.match(/(?<![\d:])(\d{1,2})[\/.](\d{1,2})(?:[\/.](\d{2,4}))?(?!\d)/)){const mo=+m[2],da=+m[1];if(mo>=1&&mo<=12&&da>=1&&da<=31){const d=new Date();let y=m[3]?+m[3]:d.getFullYear();if(y<100)y+=2000;let r=ymd(new Date(y,mo-1,da));if(!m[3]&&r<addD(t0,-7))r=ymd(new Date(y+1,mo-1,da));return[r,/(?:עד |ל|ב|ה)?(?:ה)?-?\d{1,2}[\/.]\d{1,2}(?:[\/.]\d{2,4})?/]}}
+  const re=new RegExp("(?:עד |ל|ב)?(?:יום |היום )?"+WDre+"(?:\\s+הבא)?(?=[\\s,.:;!?)-]|$)");
+  if(m=s.match(new RegExp("(?:יום |ל|ב|עד )"+WDre+"(\\s+הבא)?(?=[\\s,.:;!?)-]|$)"))){const k=m[1].replace('׳',"'");let r=nextWd(WD[k]);
+    // "רביעי הבא" = next week's one when this week's is still ahead
+    if(m[2]&&parse(r).getDay()>parse(t0).getDay())r=addD(r,7);return[r,re]}
+  return[null,null];
+}
+function findSubj(s){for(const[r,n]of SUBJ)if(r.test(s))return n;for(const n of new Set(S.tasks.map(t=>t.subj).filter(Boolean)))if(s.includes(n))return n;return''}
+function estOf(s){let m;
+  if(m=s.match(/(?:תרגיל(?:ים)?|שאל(?:ות|ה)|סעיפים)\s*(\d+)\s*[-–עד ]+\s*(\d+)/))return Math.min(120,Math.max(15,(Math.abs(m[2]-m[1])+1)*6));
+  if(m=s.match(/(?:עמ(?:'|ודים|וד)?)\s*(\d+)\s*[-–עד ]+\s*(\d+)/))return Math.min(120,Math.max(15,(Math.abs(m[2]-m[1])+1)*5));
+  if(/(?<!דף )עבודה|פרויקט|מטלה|חיבור|עבודת/.test(s))return 90;
+  return 30}
+function exList(s){const o=[];for(const x of s.matchAll(/(\d+)\s*[-–]\s*(\d+)|\d+/g)){if(x[2]){const a=+x[1],b=+x[2];if(b>=a&&b-a<=20){for(let i=a;i<=b;i++)o.push(i)}else o.push(x[0])}else o.push(+x[0])}return o}
+function splitEx(it){const m=it.match(/^(?:עמ\S*\s*)?(\d+(?:\s*[-–]\s*\d+)?)\s*:\s*(.+)$/);if(m&&/^[\d\s,\-–ו.]+$/.test(m[2])){const L=exList(m[2]);if(L.length>1&&L.length<=30)return L.map(n=>"עמ' "+m[1]+' · תרגיל '+n)}return[it]}
+function refTask(it,src){const m=it.match(/^(?:עמ\S*\s*)?(\d+(?:\s*[-–]\s*\d+)?)\s*:?\s*(.*)$/);if(!m||!isRef(it))return null;
+  const pg=m[1].replace(/\s/g,''),many=/[-–]/.test(pg),rest=m[2].replace(/[\s.]+$/,'').trim();
+  const loc=(src?src+' ':'')+(many?'עמודים ':'עמוד ')+pg;
+  // as many small tasks as possible: one per exercise, or one per page of a short page range
+  const pages=()=>{if(S.set.split==='page')return null;const[a,b]=pg.split(/[-–]/).map(Number);return many&&b>=a&&b-a<=9?Array.from({length:b-a+1},(_,i)=>a+i):null};
+  const pTask=(p,extra)=>{const l=(src?src+' ':'')+'עמוד '+p;return{loc:l,title:l+extra,subs:[],est:12}};
+  if(!rest||/כולו|כל העמוד/.test(rest)){const P=pages();if(P)return P.map(p=>pTask(p,': כל העמוד'));return[{loc,title:loc+(many?': כל העמודים':': כל העמוד'),subs:[],est:Math.max(10,refMin(it))}]}
+  if(/^[\d\s,\-–ו.]+$/.test(rest)){const L=exList(rest);
+    if(S.set.split==='page')return[{loc,title:loc+': '+(L.length>1?'תרגילים ':'תרגיל ')+L.join(', '),subs:L.length>1?L.map(n=>({t:loc+', תרגיל '+n,d:false})):[],est:Math.max(10,refMin(it))}];
+    return L.map(n=>({loc,title:loc+': תרגיל '+n,subs:[],est:typeof n==='number'?6:Math.max(10,refMin(it))}))}
+  const P=pages();if(P)return P.map(p=>pTask(p,' ('+rest+')'));
+  return[{loc,title:loc+' ('+rest+')',subs:[],est:Math.max(15,refMin(it))}]}
+const isRef=s=>/^(?:עמ(?:'|וד(?:ים)?)?\s*)?\d+(?:\s*[-–]\s*\d+)?(?:\s*[:,.]|\s|$)/.test(s)||/^\+$/.test(s);
+function refMin(s){let m,min=0;
+  if(m=s.match(/^(?:עמ\S*\s*)?(\d+)\s*[-–]\s*(\d+)/))min+=Math.min(40,(Math.abs(m[2]-m[1])+1)*8);else if(/^(?:עמ\S*\s*)?\d+/.test(s))min+=8;
+  const after=s.split(':')[1]||'';
+  if(/כולו|כל העמוד/.test(after))min+=12;
+  else{let n=0;for(const x of after.matchAll(/(\d+)\s*[-–]\s*(\d+)|\d+/g))n+=x[2]?Math.abs(x[2]-x[1])+1:1;min+=n*4}
+  return min}
+const GREET=/^(שלום|היי|הי|בוקר טוב|ערב טוב|תודה)(?=[\s,!.]|$)[^,!:]*?(?:[,!]\s*|$)/;
+const SKIPHDR=/שיעורי בית|ש"ב|לשבוע|לכולם|^להלן/;
+// lines about the whole message ("כל התרגילים האלה ... למבחן ביום רביעי", "הכנה למבחן") set context, not tasks
+function parseText(txt){
+  let gd=null,test=false,time='';
+  const keep=txt.replace(/\r/g,'').split('\n').filter(l=>{const s=l.trim();
+    if(/^(?:הכנה|חזרה|לימוד) ל(?:מבחן|בוחן|בגרות)\s*[:.]?$/.test(s)){test=true;return false}
+    const[d]=findDate(s);
+    if(d&&/כל (?:ה)?(?:תרגילים|משימות|העבודה|זה|החומר)|האלה|הכנה ל|לקראת/.test(s)){gd=d;if(/מבחן|בוחן|בגרות|מתכונת/.test(s))test=true;const tm=s.match(/(\d{1,2}):(\d{2})/);if(tm)time=tm[0];return false}
+    return true});
+  const out=parseCore(keep.join('\n'));
+  if(gd)for(const x of out)if(x.noDate){x.due=gd;x.noDate=false}
+  if(test&&gd&&out.length){const subj=[...new Set(out.map(x=>x.subj).filter(Boolean))].join(' ו');
+    const tops=[...new Set(out.map(x=>x.topic).filter(Boolean))];
+    out.unshift({title:'מבחן'+(subj?' ב'+subj:'')+(time?' בשעה '+time:''),subs:tops.map(q=>({t:q,d:false})),subj:out[0].subj,due:gd,noDate:false,kind:'test',est:45,first:'',where:'',start:''})}
+  return out}
+function parseCore(txt){
+  const out=[];let ctxS='',ctxD=null;
+  const lines=txt.replace(/\r/g,'').split('\n').map(x=>x.replace(/^\s*(?:[-*–·•]|\d+[.)](?=\s))\s*/,'').trim());
+  const known=new Set([...BOOKS,...(S.set.books||[])]);
+  const cnt={};lines.forEach(l=>{const k=l.replace(/[:.]$/,'');if(k&&!/\d/.test(k)&&k.split(/\s+/).length<=3)cnt[k]=(cnt[k]||0)+1});
+  const nextNon=i=>{for(let j=i+1;j<lines.length;j++)if(lines[j])return lines[j];return''};
+  const isSrc=s=>{const k=s.replace(/[:.]$/,'').trim();return /[א-תa-z]{2}/i.test(k)&&!/\d/.test(k)&&!findSubj(k)&&k.split(/\s+/).length<=3&&(known.has(k)||cnt[k]>1)};
+  let g=null,topic='',plus=false,curSrc='';
+  // one task per page reference: title says exactly where (book + page + exercises)
+  const close=()=>{if(g&&g.items.length){const d=g.date||ctxD;const base={subj:g.subj||ctxS,due:d||defDue(),noDate:!d,kind:g.test?'test':'hw',where:'',start:'',src:g.src,topic};
+    const about=topic?'. נושא: '+topic:'';
+    for(const it of g.items){const r=refTask(it,g.src);
+      if(r)for(const x of r)out.push({...base,...x,first:'לפתוח את '+x.loc+about});
+      else out.push({...base,title:it+(g.src&&!it.includes(g.src)?' ('+g.src+')':''),subs:[],est:30,first:'לפתוח את '+(g.src||'החומר')+about})}}g=null};
+  const open=src=>{close();g={items:[],src:src||'',subj:ctxS,date:null,min:0,test:/מבחן|בוחן/.test(topic)}};
+  for(let i=0;i<lines.length;i++){const raw=lines[i];
+    if(!raw){plus=false;continue}
+    let p=raw.replace(GREET,'').trim();if(!p)continue;
+    const[dt,dr]=findDate(p);
+    const pd=(dr?p.replace(dr,' '):p).replace(/\s{2,}/g,' ').trim();
+    const hdr=/:$/.test(pd)&&!/\d/.test(pd);
+    const core=pd.replace(/:$/,'').replace(new RegExp(SUBJ.map(x=>x[0].source).join('|'),'gi'),'').replace(/[:\-–\s]|(?:ב|ל)?(?:שיעורי בית|שיעור|ש"ב|יום|עד)/g,'');
+    // subject and/or date header: "גאומטריה ליום ראשון:" / "למחר:"
+    if(core.length<3&&(findSubj(p)||dt)){close();if(findSubj(p)){ctxS=findSubj(p);topic='';curSrc=''}if(dt)ctxD=dt;continue}
+    if(isSrc(pd)){const s=pd.replace(/[:.]$/,'').trim();curSrc=s;if(g&&!g.items.length)g.src=s;else if(g)open(s);else open(s);if(dt)g.date=dt;continue}
+    // topic: line ending with ':' or a short text line followed by references
+    const nx=nextNon(i);
+    if((hdr||(!/\d/.test(pd)&&pd.split(/\s+/).length<=6&&nx&&(isRef(nx)||isSrc(nx))&&!(g&&plus)))&&!SKIPHDR.test(pd)){close();topic=pd.replace(/:$/,'').trim();open(curSrc);if(dt)g.date=dt;if(findSubj(pd))g.subj=findSubj(pd);continue}
+    if(hdr&&SKIPHDR.test(pd)){if(dt)ctxD=dt;continue}
+    if(g&&(isRef(p)||plus)){if(p==='+'){plus=true;continue}plus=false;if(dt)g.date=dt;const it=pd.replace(/[\s.]+$/,'').trim();if(it){g.items.push(it);g.min+=isRef(it)?refMin(it):30}continue}
+    close();
+    for(let q of p.split(/;|(?<=[.!?])\s+(?=\S)/)){q=q.trim();if(!q)continue;
+      const subj=findSubj(q);const[date,dre]=findDate(q);
+      let title=(dre?q.replace(dre,' '):q).replace(/\s{2,}/g,' ').replace(/^[\s:,\-–]+|[\s:,.\-–]+$/g,'').trim();
+      if(subj)title=title.replace(new RegExp('^'+subj.replace(/"/g,'"?')+'\\s*[:\\-–]\\s*'),'')||title;
+      if(title.length<3)continue;
+      const test=/מבחן|בוחן|בגרות|מבדק|מתכונת|quiz|test/i.test(q);const d=date||ctxD;
+      const xm=q.match(/(?:תרגיל(?:ים)?|שאלות|סעיפים)\s*(\d[\d\s,\-–ו]*)/),xl=xm?exList(xm[1]):[];
+      out.push({title,subs:xl.length>1&&xl.length<=30?xl.map(n=>({t:'תרגיל '+n,d:false})):[],subj:subj||ctxS,due:d||defDue(),noDate:!d,kind:test?'test':'hw',est:estOf(q),first:test?'לרשום מה נכנס למבחן ומה אני כבר יודע':'לפתוח את החומר ולעשות את הסעיף הראשון',where:'',start:''});
+    }
+  }
+  close();return out;
+}
+const defDue=()=>addD(today(),+(S.set.nodue||1));
+const sameTask=(a,b)=>a.title.trim()===b.title.trim()&&a.subj===b.subj&&a.due===b.due;
+let nid=now();
+function addTask(base){
+  const t={id:nid++,title:base.title,subj:base.subj||'',kind:base.kind||'hw',due:base.due,est:+base.est||30,first:base.first||'',where:base.where||'',start:base.start||'',subs:base.subs||[],done:false,doneOn:'',rev:0,parent:0,spent:0,learn:'',ob:base.ob||'',ap:base.ap||'',u:now()};
+  if(t.kind==='test'&&(!t.first||/^לרשום מה נכנס/.test(t.first)))t.first='לנסות לפתור 3 שאלות לפני שפותחים את החומר, גם אם לא יוצא';
+  S.tasks.push(t);if(t.kind==='test')syncReviews(t);
+  for(const b of [base.src].filter(Boolean))if(!S.set.books.includes(b)){S.set.books.push(b);S.set.u=now()}
+  return t}
+function delTask(id){const kill=S.tasks.filter(x=>x.id===id||x.parent===id);for(const k of kill)S.del[k.id]=now();S.tasks=S.tasks.filter(x=>!kill.includes(x))}
+// reviews 7, 3 and 1 days before a test; open ones move with the test, done ones stay
+function syncReviews(t){
+  const want=new Map();
+  const R={7:['(שליפה חופשית)','דף ריק: לכתוב כל מה שאני זוכר על החומר בלי להסתכל, ואז לבדוק מה חסר ולסמן'],
+           3:['(תרגול מעורב)','לפתור תרגילים מעורבים מכמה נושאים, בלי לדעת מראש מאיזה נושא כל אחד'],
+           1:['(מבחן עצמי)','מבחן עצמי בזמן מוגבל, ואחריו לבדוק טעויות. לישון טוב בלילה']};
+  if(t.kind==='test'&&!t.done&&S.set.rev!==false)[7,3,1].forEach(k=>{const d=addD(t.due,-k);if(d<today())return;want.set('חזרה ל'+t.title+' '+R[k][0],[k,d])});
+  const old=S.tasks.filter(x=>x.parent===t.id&&!x.done&&!want.has(x.title));for(const o of old)S.del[o.id]=now();S.tasks=S.tasks.filter(x=>!old.includes(x));
+  for(const[title,[k,d]]of want){const ex=S.tasks.find(x=>x.parent===t.id&&x.title===title);
+    if(ex){if(!ex.done&&ex.due!==d){ex.due=d;ex.u=now()}continue}
+    S.tasks.push({id:nid++,title,subj:t.subj,kind:'hw',rev:1,parent:t.id,due:d,est:k===1?45:40,first:R[k][1],where:'',start:'',subs:[],done:false,doneOn:'',spent:0,learn:'',ob:'',ap:'',u:now()})}}
+// what the student wrote after finishing tasks in this subject, newest first
+function notes(t){return S.tasks.filter(x=>x.done&&x.learn&&(x.subj===t.subj||!t.subj)).sort((a,b)=>b.doneOn.localeCompare(a.doneOn)).slice(0,8).map(x=>x.learn)}
+function streak(){const days=new Set(S.tasks.filter(t=>t.done&&t.doneOn).map(t=>t.doneOn));let d=today(),n=0;if(!days.has(d))d=addD(d,-1);while(days.has(d)){n++;d=addD(d,-1)}return n}
+//#END
+
+const $=id=>document.getElementById(id);
+
+// ---- original icons: ink line + highlighter swipe ----
+const ICP={
+ set:['M8 12.5h6','M4 6.5h16M4 12.5h16M4 18.5h16','M15 4.3l2.2 2.2-2.2 2.2-2.2-2.2zM9 10.3l2.2 2.2L9 14.7l-2.2-2.2zM13 16.3l2.2 2.2-2.2 2.2-2.2-2.2z'],
+ add:['M5 19.8l13.5-2.6','M6 3.5h8l4 4v13H6zM14 3.5v4h4M12 10.5v6M9 13.5h6',''],
+ done:['M6.8 14.2l8-3','M8.5 3.5h10.5v14M5 6.5h11v14H5zM7.6 13.4l2.5 2.6 4.4-5',''],
+ back:['M5 12h8','M5 12h13.5M13.5 7l5 5-5 5',''],
+ plan:['M7.5 14.8h4.5','M4 6h16v14H4zM8 3.5v4M16 3.5v4M4 10h16M8 17.5h.01M12 17.5h.01M16 14.5h.01',''],
+ timer:['M9.6 18.6h4.8','M7 3.5h10M7 20.5h10M8 3.5c0 5 8 5 8 8.5s-8 3.5-8 8.5M16 3.5c0 5-8 5-8 8.5s8 3.5 8 8.5',''],
+ learn:['M8.8 7.6l6.4-1.4','M9 17.5h6M10 20.5h4M12 3.5a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3.5zM9.8 11.2l1.1 1.5 1.1-1.5 1.1 1.5 1.1-1.5',''],
+ look:['M3.5 21h9','M14.5 4.5l5 5-8.5 8.5h-5v-5zM12.5 6.5l5 5M6 18l-2.5 2.5',''],
+ save:['M10 15.5h6','M6 3.5h11.5a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H6zM6 3.5v17M4 7h3M4 12h3M4 17h3M12 3.5v6.5l2-1.5 2 1.5V3.5',''],
+ why:['M5.6 10.2l4.2-.6','M3.5 6c3-1.2 6-1 8.5 1 2.5-2 5.5-2.2 8.5-1v12c-3-1.2-6-1-8.5 1-2.5-2-5.5-2.2-8.5-1zM12 7v12M14.5 10.5l3-.5M14.5 13.5l3-.5',''],
+ check:['','M6.5 12.5l3.5 3.5 7.5-8.5',''],
+ undo:['','M9 8.5L5.5 12 9 15.5M5.5 12h9a4 4 0 0 0 0-8h-2',''],
+ alarm:['','M12 6.5a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13zM12 10v3.5l2 1.5M4.8 6.2l2.6-2.2M19.2 6.2l-2.6-2.2',''],
+ x:['','M7 7l10 10M17 7L7 17',''],
+ play:['','','M8 5.2c0-.8.9-1.3 1.6-.9l9.2 6.1c.6.4.6 1.3 0 1.7l-9.2 6.1c-.7.4-1.6-.1-1.6-.9z']
+};
+function ic(n,cls){const p=ICP[n];if(!p)return '';
+  return '<svg class="i'+(cls?' '+cls:'')+'" viewBox="0 0 24 24" aria-hidden="true" focusable="false">'+
+   (p[0]?'<path d="'+p[0]+'" fill="none" stroke="var(--hl)" stroke-width="5" stroke-linecap="round" opacity=".9"/>':'')+
+   (p[1]?'<path d="'+p[1]+'" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>':'')+
+   (p[2]&&n==='set'?'<path d="'+p[2]+'" fill="var(--card)" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>':'')+
+   (p[2]&&n==='play'?'<path d="'+p[2]+'" fill="currentColor"/>':'')+'</svg>'}
+document.querySelectorAll('[data-ic]').forEach(e=>e.innerHTML=ic(e.dataset.ic));
+
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const AND=window.Android||null;
+let db=null,docRef=null,saving=false,pending=false,lastRemote='';
+try{const l=localStorage.getItem('hw2');if(l)S=norm(JSON.parse(l))}catch(e){}
+
+function save(){
+  try{localStorage.setItem('hw2',JSON.stringify(S))}catch(e){}
+  schedule();
+  if(!docRef)return;
+  if(saving){pending=true;return}
+  saving=true;$('sync').textContent='שומר…';
+  const out=JSON.parse(JSON.stringify(S));lastRemote=JSON.stringify(out);
+  docRef.set(out).then(()=>{$('sync').textContent='נשמר בענן'}).catch(()=>{$('sync').textContent='שמירה בענן נכשלה, נשמר במכשיר'}).finally(()=>{saving=false;if(pending){pending=false;save()}});
+}
+function touch(t){t.u=now()}
+
+// reminders (Android app only)
+function schedule(){if(!AND||!AND.schedule)return;let had=[];try{had=JSON.parse(localStorage.getItem('hwSched')||'[]')}catch(e){}
+  const want=S.tasks.filter(t=>!t.done&&t.start&&new Date(t.start).getTime()>now());
+  for(const id of had)if(!want.some(t=>t.id===id))try{AND.cancel(String(id))}catch(e){}
+  for(const t of want)try{AND.schedule(String(t.id),new Date(t.start).getTime(),'הגיע הזמן: '+t.title,'צעד ראשון: '+(t.first||'לפתוח את החומר'))}catch(e){}
+  try{localStorage.setItem('hwSched',JSON.stringify(want.map(t=>t.id)))}catch(e){}}
+
+// ---- timer: work 25 / break 5, survives reload ----
+let WORK=25*60,BREAK=5*60;let tick=null;
+function tmEl(){const T=S.timer;if(!T)return 0;return Math.max(0,(T.acc||0)+(T.run?Math.max(0,now()-T.start)/1000:0))}
+function tmSet(x){S.timer=x?{...x,u:now()}:null}
+function tmStop(){const T=S.timer;if(!T)return;if(T.mode==='work'){const t=S.tasks.find(x=>x.id===T.id);if(t){t.spent=(t.spent||0)+Math.min(tmEl(),2*WORK);touch(t)}}tmSet(null)}
+function beep(){if(S.set.sound)try{const a=new (window.AudioContext||window.webkitAudioContext)();[0,.35,.7].forEach(s=>{const o=a.createOscillator(),g=a.createGain();o.frequency.value=880;o.connect(g);g.connect(a.destination);g.gain.setValueAtTime(.2,a.currentTime+s);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+s+.3);o.start(a.currentTime+s);o.stop(a.currentTime+s+.3)})}catch(e){}
+  if(S.set.vib){try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}try{AND&&AND.vibrate&&AND.vibrate()}catch(e){}}}
+function onTick(){const T=S.timer;if(T&&T.run){const len=T.mode==='work'?WORK:BREAK;if(tmEl()>=len&&!T.rang){T.rang=1;beep();save()}}renderNow()}
+function ensureTick(){const r=S.timer&&S.timer.run;if(r&&!tick)tick=setInterval(onTick,1000);if(!r&&tick){clearInterval(tick);tick=null}}
+
+const skip=new Set();
+function pick(){const P=plan();const ids=P.days[0].items.map(x=>x.t);const o=[...ids,...openT()].filter((t,i,a)=>a.indexOf(t)===i&&!skip.has(t.id));return o[0]}
+
+let askId=0;
+let nowKey='';
+function renderNow(){
+  const el=$('now'),T=S.timer;queueMicrotask(()=>{const k=(askId?'a'+askId:'')+(S.timer&&S.timer.mode==='break'?'b':'')+(el.querySelector('.t')||{}).textContent;if(k!==nowKey){nowKey=k;el.classList.remove('enter');void el.offsetWidth;el.classList.add('enter')}else el.classList.remove('enter');const rg=el.querySelector('.ring');if(rg)rg.classList.toggle('run',!!(S.timer&&S.timer.run))});
+  const at=askId&&S.tasks.find(x=>x.id===askId&&x.done);if(askId&&!at)askId=0;
+  if(at){el.innerHTML=`<div style="grid-column:1/-1"><div class="lab">כל הכבוד, סיימת: ${esc(at.title)}</div><div class="t" style="font-size:22px">בלי להסתכל: מה הדבר העיקרי שלמדת?</div>
+    <div class="lab">משפט אחד או נוסחה. השליפה מהזיכרון עצמה מחזקת אותו, וזה יחכה לך בחזרה לפני המבחן.</div>
+    <textarea id="lrn" rows="2" style="margin-top:8px" aria-label="מה למדתי"></textarea>
+    <div class="row" style="margin-top:8px"><button class="pri" id="lrnOk">שמירה</button><button id="lrnSkip">דילוג</button></div></div>`;
+    $('lrnOk').onclick=()=>{const v=$('lrn').value.trim();if(v){at.learn=v;touch(at);save()}askId=0;rerender()};
+    $('lrnSkip').onclick=()=>{askId=0;rerender()};ensureTick();return}
+  if(T&&T.mode==='break'){const e=tmEl(),left=BREAK-e,C=2*Math.PI*66;
+    el.innerHTML=`<div><div class="lab">הפסקה</div><div class="t">לקום, לשתות, לזוז</div><div class="step">${left>0?'חוזרים כשהטיימר נגמר.':'ההפסקה נגמרה. חוזרים?'}</div><div class="row">${left>0?`<button class="pri" id="bp">${T.run?'עצירה':'להמשיך הפסקה'}</button>`:''}<button class="${left>0?'':'pri'}" id="back">${left>0?'לחזור למשימה':'חוזרים למשימה'}</button></div></div>
+    <div class="ring"><svg viewBox="0 0 150 150"><circle cx="75" cy="75" r="66" fill="none" stroke="var(--line)" stroke-width="12"/><circle cx="75" cy="75" r="66" fill="none" stroke="var(--ok)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-Math.min(1,e/BREAK))}"/></svg><div class="v">${left>0?fmt(left):'0:00'}<small>${T.run?'הפסקה':'עצרת'}</small></div></div>`;
+    if($('bp'))$('bp').onclick=()=>{if(T.run){T.acc=tmEl();T.run=false}else{T.start=now();T.run=true}tmSet(T);save();ensureTick();renderNow()};
+    $('back').onclick=()=>{const id=T.id;tmSet(null);if(S.tasks.some(x=>x.id===id&&!x.done))tmSet({id,mode:'work',acc:0,start:now(),run:true});save();ensureTick();renderNow()};ensureTick();return}
+  let t=T&&T.mode==='work'?S.tasks.find(x=>x.id===T.id&&!x.done):null;
+  if(T&&!t){tmSet(null)}
+  if(!t)t=pick();
+  if(!t){el.innerHTML='<div><div class="lab">עכשיו</div><div class="t">אין משימות פתוחות</div><div class="step">אפשר לנוח, או להוסיף שיעורי בית למטה.</div></div>';ensureTick();return}
+  const mine=S.timer&&S.timer.id===t.id,e=mine?tmEl():0,run=mine&&S.timer.run,left=WORK-e,C=2*Math.PI*66;
+  const dd=dayDiff(t.due),when=dd<0?'<span class="late">באיחור</span>':esc(whenTxt(t.due));
+  const nextSub=t.subs.find(x=>!x.d);
+  el.innerHTML=`<div><div class="lab"><b>מה עושים עכשיו</b> · ${esc(t.subj||'כללי')}</div>
+  <div class="t"><span class="mark">${esc(t.title)}</span></div>
+  <div class="lab">להגיש ${when} · ${dur(remain(t))}${t.rev?' · חזרה לקראת מבחן':''}</div>
+  ${t.subs.length?`<ol class="steps" aria-label="שלבים">${t.subs.map((x,i)=>`<li><button data-sub="${i}" class="${x.d?'sd':''}${x===nextSub?' cur':''}" aria-pressed="${x.d}">${x.d?ic('check','sm'):(i+1)+'.'} ${esc(x.t)}</button></li>`).join('')}</ol>`:''}
+  ${t.subs.length?`<div class="prog" aria-hidden="true"><i style="width:${Math.round(frac(t)*100)}%"></i></div><div class="lab">${t.subs.filter(x=>x.d).length} מתוך ${t.subs.length}</div>`:''}
+  <div class="step">${nextSub?'שלב '+(t.subs.indexOf(nextSub)+1)+' מתוך '+t.subs.length+': <b>'+esc(nextSub.t)+'</b>':'צעד ראשון: '+esc(t.first||'לפתוח את החומר ולקרוא את השאלה הראשונה')}${t.where||upcoming(t)?'<br><span class="lab">'+esc([upcoming(t)?fmtStart(t.start):'',t.where].filter(Boolean).join(' · '))+'</span>':''}</div>
+  ${t.ob?`<div class="lab" style="margin-bottom:10px">אם ${esc(t.ob)}, אז ${esc(t.ap||'אני חוזר לצעד הראשון')}.</div>`:''}
+  ${(t.rev||t.kind==='test')&&notes(t).length?`<details style="margin-bottom:10px"><summary class="lab" style="min-height:44px;font-size:16px;font-weight:700;color:var(--ink)">מה כתבת שלמדת (${notes(t).length}). קודם לנסות להיזכר, אחר כך לפתוח</summary><ul class="lab">${notes(t).map(n=>'<li>• '+esc(n)+'</li>').join('')}</ul></details>`:''}
+  <div class="row"><button class="pri" id="go">${left<=0?'להפסקה':run?'עצירה':e>0?'להמשיך':ic('play')+' להתחיל'}</button>${nextSub?'<button id="subOk">סיימתי את זה</button>':''}<button id="fin">סיימתי הכל</button><button id="skip">משימה אחרת</button></div>${!e?'<div class="lab" style="margin-top:6px">רק להתחיל. גם 2 דקות זה בסדר, הטיימר סופר '+S.set.work+' דקות ואז הפסקה.</div>':''}</div>
+  <div class="ring"><svg viewBox="0 0 150 150"><circle cx="75" cy="75" r="66" fill="none" stroke="var(--line)" stroke-width="12"/><circle cx="75" cy="75" r="66" fill="none" stroke="var(--hl)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-Math.min(1,e/WORK))}"/></svg><div class="v">${left>0?fmt(left):'הפסקה!'}<small>${left>0?'מיקוד':'מגיעה לך'}</small></div></div>`;
+  $('go').onclick=()=>{if(left<=0){tmStop();tmSet({id:t.id,mode:'break',acc:0,start:now(),run:true})}else if(run){S.timer.acc=tmEl();S.timer.run=false;tmSet(S.timer)}else{if(S.timer&&!mine)tmStop();tmSet({id:t.id,mode:'work',acc:mine?S.timer.acc:0,start:now(),run:true})}save();ensureTick();renderNow()};
+  if(nextSub)$('subOk').onclick=()=>{const prev=JSON.stringify(S);const ps=t.subs.map(x=>x.d);nextSub.d=true;touch(t);if(t.subs.every(x=>x.d)){done(t.id,prev,ps);return}save();rerender();toast('סומן: '+nextSub.t,prev)};
+  el.querySelectorAll('[data-sub]').forEach(b=>b.onclick=()=>{burst(b);const x=t.subs[+b.dataset.sub];const prev=JSON.stringify(S),ps=t.subs.map(q=>q.d);x.d=!x.d;touch(t);if(t.subs.every(q=>q.d)){done(t.id,prev,ps);return}save();renderNow();renderList()});
+  $('fin').onclick=()=>{burst($('fin'));done(t.id)};
+  $('skip').onclick=()=>{if(S.timer&&S.timer.id===t.id){S.timer.acc=tmEl();S.timer.run=false;tmStop()}skip.add(t.id);if(openT().every(x=>skip.has(x.id)))skip.clear();save();ensureTick();rerender()};
+  ensureTick();
+}
+function fmt(s){s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+pad(s%60)}
+const upcoming=t=>!!t.start&&!t.done&&new Date(t.start).getTime()>now();
+function fmtStart(s){const d=new Date(s);if(isNaN(d))return '';const k=ymd(d),dd=dayDiff(k);return (dd===0?'היום':dd===1?'מחר':DN[d.getDay()]+' '+d.getDate()+'/'+(d.getMonth()+1))+' ב-'+pad(d.getHours())+':'+pad(d.getMinutes())}
+function done(id,prevIn,ps){
+  const t=S.tasks.find(x=>x.id===id);if(!t)return;
+  const prev=prevIn||JSON.stringify(S);
+  if(!t.done){if(S.timer&&S.timer.id===id)tmStop();t.ps=ps||t.subs.map(x=>x.d);t.subs.forEach(x=>x.d=true);t.done=true;t.doneOn=today();if(!t.rev&&t.kind!=='test'&&S.set.learn)askId=t.id}
+  else{t.done=false;t.doneOn='';if(askId===id)askId=0;if(t.ps&&t.ps.length===t.subs.length)t.subs.forEach((x,i)=>x.d=!!t.ps[i]);else if(t.subs.length&&t.subs.every(x=>x.d))t.subs[t.subs.length-1].d=false;t.ps=null;skip.delete(id)}
+  touch(t);if(t.kind==='test')syncReviews(t);
+  save();rerender();
+  toast((t.done?'סומן כבוצע: ':'הוחזר לרשימה: ')+t.title,prev);
+}
+// press feedback on every tap: squeeze, ripple, tiny vibration
+const buzz=p=>{if(!S.set.vib)return;try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
+document.addEventListener('pointerdown',e=>{const b=e.target.closest('button,summary,li.it .body');if(!b||b.disabled||S.set.tap==='off')return;b.classList.add('press');if(S.set.tap!=='strong')return;
+  if(b.tagName==='BUTTON'&&motion()&&!matchMedia('(prefers-reduced-motion: reduce)').matches){const r=b.getBoundingClientRect(),d=Math.max(r.width,r.height)*2.2,s=document.createElement('span');s.className='rip';s.style.cssText='width:'+d+'px;height:'+d+'px;left:'+(e.clientX-r.left-d/2)+'px;top:'+(e.clientY-r.top-d/2)+'px';b.appendChild(s);setTimeout(()=>s.remove(),600)}},{passive:true});
+const unpress=()=>document.querySelectorAll('.press').forEach(x=>x.classList.remove('press'));
+['pointerup','pointercancel','pointerleave','dragstart'].forEach(ev=>document.addEventListener(ev,unpress,{passive:true}));
+document.addEventListener('touchstart',()=>{},{passive:true});
+const motion=()=>S.set.anim&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+function burst(el){if(!motion()||!el||!S.set.conf)return;const r=el.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;const C=['#ffe14d','#1f7a4d','#4d7cff','#ff7a63'];
+  for(let i=0;i<16;i++){const s=document.createElement('span');s.className='cf';const a=Math.random()*Math.PI*2,d=50+Math.random()*70;
+    s.style.cssText='left:'+cx+'px;top:'+cy+'px;background:'+C[i%4]+';--x:'+Math.cos(a)*d+'px;--y:'+(Math.sin(a)*d-30)+'px';document.body.appendChild(s);setTimeout(()=>s.remove(),1000)}}
+let undoState=null,tt=null;
+function toast(msg,prev){undoState=prev||null;$('toastT').textContent=msg;$('undo').style.display=prev?'':'none';$('toast').style.display='none';void $('toast').offsetWidth;$('toast').style.display='flex';clearTimeout(tt);tt=setTimeout(()=>$('toast').style.display='none',6000)}
+$('undo').onclick=()=>{if(undoState){const old=norm(JSON.parse(undoState));const ids=new Set(old.tasks.map(t=>t.id));
+  // restore: bump edit time so the restored copy wins in a merge, and lift tombstones it caused
+  for(const t of old.tasks)t.u=now();for(const k in old.del)if(ids.has(+k))delete old.del[k];
+  for(const t of S.tasks)if(!ids.has(t.id))old.del[t.id]=now();
+  S=old;undoState=null;askId=0;if(S.timer&&!S.tasks.some(t=>t.id===S.timer.id&&!t.done))S.timer=null;save();ensureTick();rerender()}$('toast').style.display='none'};
+
+function renderWeek(){
+  const P=plan();let h='';
+  P.days.slice(0,7).forEach((x,i)=>{const over=x.used>x.cap,top=Math.max(x.cap,x.used,1);const nm=i===0?'היום':i===1?'מחר':'יום '+DN[parse(x.d).getDay()];
+    h+=`<div class="wd" title="${x.items.map(q=>esc(q.t.title)+' '+q.m+' דק׳').join('\n')}"><b>${nm}</b><div class="bar"><i class="${over?'over':''}" style="width:${Math.min(100,x.used/top*100)}%"></i></div><span>${x.cap?x.used+' מתוך '+x.cap+' דק׳':x.used?x.used+' דק׳ (יום חופש)':'יום חופש'}</span></div>`});
+  $('week').innerHTML=h;
+  const lastR=[...S.refl].reverse().find(r=>r.a2);
+  $('wkTxt').textContent=(lastR?'ההחלטה שלך לשבוע: '+lastR.a2+'. ':'')+(P.late.length?`לא נכנס בזמן לפי הזמן הפנוי שלך: ${P.late.map(t=>t.title).join(', ')}. כדאי להתחיל עכשיו, להגדיל זמן פנוי בהגדרות, או לבקש דחייה.`:'הכל נכנס בזמן.');
+}
+const seen=new Set();
+function item(t){const nw=!seen.has(t.id+(t.done?'d':''));seen.add(t.id+(t.done?'d':''));const dd=dayDiff(t.due);const d=parse(t.due);const n=t.subs.length;
+  return `<li class="it${nw?' new':''}"><button class="chk" data-c="${t.id}" aria-label="${t.done?'להחזיר':'לסמן כבוצע'}: ${esc(t.title)}" title="${t.done?'להחזיר לרשימה':'סיימתי'}">${t.done?ic('undo'):''}</button>
+  <div class="body" data-e="${t.id}" role="button" tabindex="0" aria-label="עריכה: ${esc(t.title)}"><div class="nm" style="${t.done?'text-decoration:line-through;opacity:.6':''}">${esc(t.title)}${t.rev?'<span class="tag">חזרה</span>':''}${t.kind==='test'?'<span class="tag">מבחן</span>':''}</div>
+  <div class="meta">${esc(t.subj||'כללי')} · ${t.done?'בוצע':'<span class="'+(dd<0?'late':'')+'">להגיש '+esc(whenTxt(t.due))+'</span> · '+dur(remain(t))}${n&&!t.done?' · '+t.subs.filter(x=>x.d).length+' מתוך '+n+' שלבים':''}${upcoming(t)?' · '+ic('alarm','sm')+' '+esc(fmtStart(t.start)):''}</div></div></li>`}
+function renderList(){
+  const O=openT(),D=S.tasks.filter(t=>t.done).sort((a,b)=>b.doneOn.localeCompare(a.doneOn));
+  const G=[['באיחור',x=>dayDiff(x.due)<0],['להיום',x=>dayDiff(x.due)===0],['למחר',x=>dayDiff(x.due)===1],['השבוע',x=>dayDiff(x.due)>1&&dayDiff(x.due)<=7],['אחר כך',x=>dayDiff(x.due)>7]];
+  $('list').innerHTML=O.length?G.map(([g,f])=>{const L=O.filter(f);return L.length?`<li class="grp${g==='באיחור'?' late':''}">${g} (${L.length})</li>`+L.map(item).join(''):''}).join(''):'<li class="empty">אין משימות פתוחות. להוספה: "להוסיף שיעורי בית" למעלה.</li>';
+  if(!O.length)$('addBox').open=true;
+  $('dlist').innerHTML=D.map(item).join('');$('doneSum').textContent='בוצעו ('+D.length+')';$('doneBox').style.display=D.length?'':'none';
+  const r=ratio(),n=samples().length;
+  $('acc').textContent=n<3?'אחרי 3 משימות עם טיימר האפליקציה תלמד כמה זמן דברים באמת לוקחים לך.':`בממוצע משימות לוקחות לך פי ${r.toFixed(1)} מההערכה, אז הזמנים כאן מתוקנים.`;
+  const subs=[...new Set(['מתמטיקה','אנגלית','לשון','פיזיקה','היסטוריה',...S.tasks.map(t=>t.subj).filter(Boolean)])];
+  $('subs').innerHTML=subs.map(s=>`<option value="${esc(s)}">`).join('');
+  const k=streak();$('streak').textContent=S.set.streak&&k>1?`רצף של ${k} ימים עם משימה שבוצעה.`:'';
+}
+function onListClick(e){const c=e.target.closest('[data-c]'),b=e.target.closest('[data-e]');if(c){const li=c.closest('li');if(motion()&&li&&!li.classList.contains('leaving')){if(!S.tasks.find(x=>x.id===+c.dataset.c)?.done)burst(c);li.classList.add('leaving');setTimeout(()=>done(+c.dataset.c),330)}else if(!motion())done(+c.dataset.c)}else if(b)edit(+b.dataset.e)}
+$('list').onclick=onListClick;$('dlist').onclick=onListClick;
+const onKey=e=>{if((e.key==='Enter'||e.key===' ')&&e.target.dataset.e){e.preventDefault();edit(+e.target.dataset.e)}};
+$('list').onkeydown=onKey;$('dlist').onkeydown=onKey;
+$('clean').onclick=()=>{const prev=JSON.stringify(S),cut=addD(today(),-14);const old=S.tasks.filter(t=>t.done&&t.doneOn&&t.doneOn<cut);old.forEach(t=>S.del[t.id]=now());S.tasks=S.tasks.filter(t=>!old.includes(t));save();rerender();toast('נמחקו '+old.length+' משימות ישנות',prev)};
+
+// ---- edit dialog ----
+let editing=null,lastFocus=null;
+function edit(id){const t=id?S.tasks.find(x=>x.id===id):null;editing=t;lastFocus=document.activeElement;
+  $('dlgH').textContent=t?'עריכת משימה':'משימה חדשה';$('eDel').style.display=t?'':'none';
+  $('eT').value=t?t.title:'';$('eS').value=t?t.subj:'';$('eK').value=t?t.kind:'hw';$('eD').value=t?t.due:defDue();$('eE').value=t?t.est:30;
+  $('eU').value=t?t.subs.map(x=>(x.d?'✓ ':'')+x.t).join('\n'):'';$('eF').value=t?t.first:'';$('eW').value=t&&upcoming(t)?t.start:'';$('eW').min=lnow();$('eP').value=t?t.where:'';$('eO').value=t?t.ob:'';$('eA').value=t?t.ap:'';
+  $('dlg').style.display='flex';$('eT').focus()}
+function lnow(){const d=new Date();return ymd(d)+'T'+pad(d.getHours())+':'+pad(d.getMinutes())}
+function closeDlg(){$('dlg').style.display='none';editing=null;try{lastFocus&&lastFocus.focus()}catch(e){}}
+$('addB').onclick=()=>edit(0);$('eX').onclick=closeDlg;
+$('dlg').onclick=e=>{if(e.target.id==='dlg')closeDlg()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('dlg').style.display==='flex')closeDlg()});
+$('ef').onsubmit=e=>{e.preventDefault();const prev=JSON.stringify(S);
+  const v={title:$('eT').value.trim(),subj:$('eS').value.trim(),kind:$('eK').value,due:$('eD').value,est:+$('eE').value||30,first:$('eF').value.trim(),start:$('eW').value,where:$('eP').value.trim(),ob:$('eO').value.trim(),ap:$('eA').value.trim(),
+    subs:$('eU').value.split('\n').map(x=>x.trim()).filter(Boolean).map(x=>({t:x.replace(/^✓\s*/,''),d:/^✓/.test(x)}))};
+  if(!v.title||!v.due)return;
+  if(v.start&&new Date(v.start).getTime()<now()-60000){toast('השעה שבחרת כבר עברה. בחרו שעה עתידית או השאירו ריק.');$('eW').focus();return}
+  const wasEdit=!!editing;
+  if(editing){const t=editing;const moved=t.due!==v.due||t.kind!==v.kind||t.title!==v.title;Object.assign(t,v);touch(t);if(moved||t.kind==='test')syncReviews(t)}
+  else addTask(v);
+  closeDlg();save();rerender();toast((wasEdit?'נשמר':'נוסף: '+v.title)+(v.due<today()?'. שימו לב: התאריך כבר עבר':''),prev)};
+$('eDel').onclick=()=>{if(!editing)return;const prev=JSON.stringify(S);const t=editing;delTask(t.id);closeDlg();save();rerender();toast('נמחק: '+t.title+(t.kind==='test'?' וגם החזרות שלו':''),prev)};
+
+// ---- paste preview ----
+let PV=[];
+function dur(m){m=Math.round(m);if(m<60)return 'בערך '+m+' דקות';const h=Math.floor(m/60),r=m%60;const H=h===1?'שעה':h===2?'שעתיים':h+' שעות';return 'בערך '+H+(r?' ו-'+r+' דקות':'')}
+function whenTxt(s){if(!s)return '';const dd=dayDiff(s),d=parse(s);const base='יום '+DN[d.getDay()]+' '+d.getDate()+'/'+(d.getMonth()+1);return dd<0?'כבר עבר ('+base+')':dd===0?'היום':dd===1?'מחר, '+base:dd===2?'מחרתיים, '+base:'בעוד '+dd+' ימים, '+base}
+function pvCard(t,i){const bad=t.noDate||t.due<today();
+  return `<details class="pvd"${bad?' open':''}><summary><span class="pvs"><b>${esc(t.title)}</b><span class="lab">${t.kind==='test'?'מבחן · ':''}${esc(t.subj||'כללי')} · עד ${esc(whenTxt(t.due))} · ${dur(t.est)}${t.dup?' · כבר קיימת, לא תתווסף':''}</span></span><span class="lab">עריכה</span></summary><div class="pv${bad?' warn':''}${t.dup?' dup':''}">
+  <div class="pvh"><b>משימה ${i+1}</b>${t.kind==='test'?'<span class="tag">מבחן</span>':''}${t.dup?'<span class="lab">כבר קיימת, לא תתווסף</span>':''}<button data-rm="${i}" class="x" aria-label="להסיר את משימה ${i+1}">${ic('x','sm')} להסיר</button></div>
+  <label class="full">מה צריך לעשות<input data-i="${i}" data-k="title" value="${esc(t.title)}"></label>
+  <label>מקצוע<input data-i="${i}" data-k="subj" value="${esc(t.subj)}" list="subs" placeholder="למשל מתמטיקה"></label>
+  <label>סוג<select data-i="${i}" data-k="kind"><option value="hw"${t.kind==='hw'?' selected':''}>שיעורי בית</option><option value="test"${t.kind==='test'?' selected':''}>מבחן / בוחן</option></select></label>
+  <label>להגיש עד<input type="date" data-i="${i}" data-k="due" value="${t.due}"><span class="hint${bad?' bad':''}" data-h="due">${t.noDate?'לא מצאתי תאריך בטקסט, שמתי תאריך ברירת מחדל. כדאי לבדוק':esc(whenTxt(t.due))}</span></label>
+  <label>כמה זמן זה ייקח (בדקות)<input type="number" min="5" step="5" inputmode="numeric" data-i="${i}" data-k="est" value="${t.est}"><span class="hint" data-h="est">${dur(t.est)}. אפשר לשנות</span></label>
+  <label class="full">שלבים (שורה לכל שלב)${t.subs.length?' · '+t.subs.length+' שלבים':''}<textarea rows="${Math.min(6,Math.max(2,t.subs.length))}" data-i="${i}" data-k="subs" placeholder="לא חובה. למשל: עמ' 45 תרגיל 1">${esc(t.subs.map(x=>x.t).join('\n'))}</textarea></label>
+  </div></details>`}
+function renderPrev(){
+  if(!PV.length){$('prev').innerHTML=$('paste').value.trim()?'<p class="empty">לא מצאתי משימות. נסו לכתוב כל משימה בשורה נפרדת, עם המקצוע והתאריך.</p>':'';return}
+  PV.forEach(t=>t.dup=S.tasks.some(x=>!x.done&&sameTask(x,t)));
+  const add=PV.filter(x=>!x.dup),tot=add.reduce((a,x)=>a+(+x.est||0),0);
+  $('prev').innerHTML=`<p class="stat">מצאתי ${PV.length} משימות. לחיצה על משימה פותחת עריכה. משימה פתוחה ובאדום = כדאי לבדוק.</p>`+PV.map(pvCard).join('')+
+  `<div class="row" style="margin-top:12px;align-items:center"><button class="pri" id="addAll"${add.length?'':' disabled'}>להוסיף ${add.length} משימות</button><button id="clrP">ביטול</button><span class="lab" id="pvTot">סה״כ ${dur(tot)}</span></div>`;
+  $('addAll').onclick=()=>{const prev=JSON.stringify(S);let n=0;PV.forEach(t=>{if(t.dup)return;const{noDate,dup,...b}=t;addTask(b);n++});PV=[];$('paste').value='';save();renderPrev();rerender();toast('נוספו '+n+' משימות',prev)};
+  $('clrP').onclick=()=>{PV=[];$('paste').value='';renderPrev()};
+}
+$('prev').oninput=e=>{const el=e.target,i=el.dataset.i;if(i==null)return;const k=el.dataset.k,c=el.closest('.pv');
+  if(k==='subs')PV[i].subs=el.value.split('\n').map(x=>x.trim()).filter(Boolean).map(x=>({t:x,d:false}));
+  else if(k==='est')PV[i].est=+el.value||30;else PV[i][k]=el.value;
+  if(k==='est'){c.querySelector('[data-h=est]').textContent=dur(PV[i].est)+'. אפשר לשנות';const tot=PV.filter(x=>!x.dup).reduce((a,x)=>a+(+x.est||0),0);$('pvTot').textContent='סה״כ '+dur(tot)}
+  if(k==='due'){PV[i].noDate=false;const h=c.querySelector('[data-h=due]');h.textContent=whenTxt(el.value);const bad=!el.value||el.value<today();h.classList.toggle('bad',bad);c.classList.toggle('warn',bad)}};
+$('prev').onchange=e=>{if(e.target.dataset.k==='kind')renderPrev()};
+$('prev').onclick=e=>{const r=e.target.closest('[data-rm]');if(r){PV.splice(+r.dataset.rm,1);renderPrev()}};
+$('parseB').onclick=()=>{PV=parseText($('paste').value);renderPrev()};
+
+// ---- settings & backup ----
+function renderCaps(){$('caps').innerHTML=S.set.cap.map((m,i)=>`<label>${DN[i]}<input type="number" min="0" step="15" inputmode="numeric" data-cap="${i}" value="${m}" aria-label="דקות פנויות ביום ${DN[i]}"></label>`).join('')}
+$('caps').oninput=e=>{const i=e.target.dataset.cap;if(i==null)return;S.set.cap[i]=Math.max(0,+e.target.value||0);S.set.u=now();save();renderWeek();renderNow()};
+$('bkCopy').onclick=async()=>{const txt=JSON.stringify(S);$('bkTxt').value=txt;let ok=false;
+  try{if(AND&&AND.copy){AND.copy(txt);ok=true}else{await navigator.clipboard.writeText(txt);ok=true}}catch(e){}
+  if(!ok){$('bkTxt').select()}toast(ok?'הגיבוי הועתק. שמרו אותו במקום בטוח.':'סמנו את הטקסט בתיבה והעתיקו ידנית.')};
+$('bkLoad').onclick=()=>{let x;try{x=JSON.parse($('bkTxt').value)}catch(e){toast('הטקסט בתיבה הוא לא גיבוי תקין');return}
+  if(!x||!Array.isArray(x.tasks)){toast('הטקסט בתיבה הוא לא גיבוי תקין');return}
+  const prev=JSON.stringify(S);const b=norm(x);b.tasks.forEach(t=>t.u=now());b.set.u=now();S=merge(S,b);save();rerender();renderCaps();toast('שוחזרו '+b.tasks.length+' משימות',prev)};
+$('notifTxt').textContent=AND?'תזכורות: באפליקציה תקבלו התראה בשעה שנבחרה ב"מתי אתחיל". אחרי הפעלה מחדש של הטלפון צריך לפתוח את האפליקציה פעם אחת כדי שהתזכורות יחזרו.':'תזכורות בשעה שנבחרה עובדות באפליקציית האנדרואיד. כאן השעה מוצגת על המשימה.';
+
+let day=today();
+// ---- weekly reflection (Fri, Sat, Sun) ----
+function renderWR(){const el=$('wr'),w=parse(today()).getDay();
+  const start=w===0?addD(today(),-7):addD(today(),-w),end=addD(start,6);
+  const had=S.refl.find(r=>r.wk===start);
+  if(!(w===5||w===6||w===0)||had||wrHide||!S.set.wr){el.style.display='none';return}
+  const D=S.tasks.filter(t=>t.done&&t.doneOn>=start&&t.doneOn<=end);
+  const min=Math.round(D.reduce((a,t)=>a+(t.spent||0),0)/60),late=D.filter(t=>t.doneOn>t.due).length;
+  el.style.display='';
+  el.innerHTML=`<div class="lab">סיכום שבוע · 3 דקות</div><div class="t" style="font-size:22px;font-weight:800;margin:4px 0">השבוע סיימת ${D.length} משימות${min?`, ${min} דקות עם טיימר`:''}${late?`, ${late} באיחור`:''}.</div>
+  <label class="lab">מה עבד לי השבוע?<textarea id="w1" rows="2"></textarea></label>
+  <label class="lab">דבר אחד שאשנה בשבוע הבא<textarea id="w2" rows="2"></textarea></label>
+  <div class="row" style="margin-top:8px"><button class="pri" id="wOk">שמירה</button><button id="wNo">לא עכשיו</button></div>`;
+  $('wOk').onclick=()=>{S.refl.push({wk:start,a1:$('w1').value.trim(),a2:$('w2').value.trim(),n:D.length,at:now()});save();renderWR();renderWeek()};
+  $('wNo').onclick=()=>{wrHide=true;renderWR()}}
+let wrHide=false;
+function applySet(){const s=S.set,h=document.documentElement;WORK=(+s.work||25)*60;BREAK=(+s.brk||5)*60;
+  if(s.theme==='auto')delete h.dataset.theme;else h.dataset.theme=s.theme;
+  document.body.style.zoom=+s.font||1;h.classList.toggle('noanim',!s.anim);
+  h.classList.remove('tap-off','tap-light','tap-strong');h.classList.add('tap-'+(s.tap||'light'))}
+function renderSet(){updStatus();document.querySelectorAll('[data-s]').forEach(el=>{const v=S.set[el.dataset.s];if(el.type==='checkbox')el.checked=!!v;else el.value=String(v)});renderCaps()}
+$('setV').onchange=e=>{const el=e.target,k=el.dataset.s;if(!k)return;let v=el.type==='checkbox'?el.checked:el.value;if(['work','brk','nodue','font'].includes(k))v=+v;
+  S.set[k]=v;S.set.u=now();applySet();save();rerender();toast('נשמר')};
+function showSet(on){$('setV').hidden=!on;$('mainV').hidden=on;$('setB').hidden=on;window.scrollTo(0,0);if(on)renderSet()}
+$('setB').onclick=()=>{history.pushState({set:1},'');showSet(true)};
+$('setX').onclick=()=>history.back();
+window.addEventListener('popstate',()=>showSet(!!(history.state&&history.state.set)));
+let wipeArm=0;$('wipe').onclick=()=>{if(Date.now()-wipeArm>4000){wipeArm=Date.now();$('wipe').textContent='בטוח? לחיצה נוספת מוחקת הכל';setTimeout(()=>{$('wipe').textContent='למחוק את כל הנתונים'},4000);return}
+  const prev=JSON.stringify(S);for(const x of S.tasks)S.del[x.id]=now();S.tasks=[];S.refl=[];S.log=[];S.timer=null;save();ensureTick();rerender();$('wipe').textContent='למחוק את כל הנתונים';toast('כל המשימות נמחקו',prev)};
+// ---- content updates (Android shell downloads them; see Updater.java) ----
+const native=(fn,...a)=>{try{if(window.Android&&Android[fn])return Android[fn](...a)}catch(e){}return null};
+window.canReloadForUpdate=()=>!(S.timer&&S.timer.run)&&!askId&&$('dlg').style.display!=='flex'&&$('newDlg').style.display!=='flex'&&!PV.length&&!$('paste').value.trim()&&$('setV').hidden;
+function updStatus(){const el=$('upd');const raw=native('updateInfo');if(!raw)return;let i={};try{i=JSON.parse(raw)}catch(e){}
+  const mine=(window.APP_VER||{}).code||0,ago=i.checked?Math.round((Date.now()-i.checked)/60000):-1;
+  const when=ago<0?'עוד לא נבדק':ago<1?'נבדק עכשיו':ago<60?'נבדק לפני '+ago+' דק׳':'נבדק לפני '+Math.round(ago/60)+' שע׳';
+  if(i.pending>mine){el.innerHTML='<p>גרסה חדשה ירדה ומוכנה.</p><button class="pri" id="updGo">לעדכן עכשיו</button>';$('updGo').onclick=()=>native('applyUpdate')}
+  else{el.innerHTML='<p>'+(i.error?'בדיקת העדכון נכשלה: '+esc(i.error):'מעודכן · '+when)+'</p><button id="updChk">לבדוק עדכונים</button>';$('updChk').onclick=()=>{$('updChk').textContent='בודק…';native('checkUpdates')}}}
+window.onUpdateChecked=()=>{updStatus();let i={};try{i=JSON.parse(native('updateInfo')||'{}')}catch(e){}if(!(i.pending>((window.APP_VER||{}).code||0))&&!i.error)toast('אין גרסה חדשה')};
+// once per version, by code: what changed. A fresh install learns the version silently.
+function whatsNew(){const V=window.APP_VER;if(!V||!V.code)return;const K='hwVer',seen=parseInt(localStorage.getItem(K),10)||0;if(V.code<=seen)return;
+  try{localStorage.setItem(K,V.code)}catch(e){}if(!seen&&!S.tasks.length)return;
+  if($('dlg').style.display==='flex')return;
+  $('newH').textContent='עודכן לגרסה '+V.v;$('newL').innerHTML=(V.notes||[]).map(n=>'<li>'+esc(n)+'</li>').join('');$('newDlg').style.display='flex';$('newOk').onclick=()=>{$('newDlg').style.display='none'}}
+window.onAndroidBack=()=>{if($('newDlg').style.display==='flex'){$('newDlg').style.display='none';return true}if($('dlg').style.display==='flex'){closeDlg();return true}if(!$('setV').hidden){history.back();return true}return false};
+function rerender(){renderNow();renderWR();renderWeek();renderList()}
+setInterval(()=>{if(today()!==day){day=today();skip.clear();rerender()}},60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)rerender()});
+renderCaps();applySet();rerender();schedule();
+if($('verTxt'))$('verTxt').textContent=(window.APP_VER||{}).v||'';
+native('bootOk'); // the shell keeps a freshly downloaded version only once it has started
+setTimeout(whatsNew,1200);
+
+// ---- cloud sync (claude.ai only) ----
+(async()=>{try{
+  if(!window.claude)return;
+  const [d,u]=await Promise.all([claude.use('db'),claude.use('user')]);
+  if(!d||!u)return;db=d;const uid=await u.id();if(!uid)return;
+  docRef=db.doc('data/users/'+uid+'/hw');
+  const to=setTimeout(()=>{$('sync').textContent='אין חיבור לענן, נשמר במכשיר'},10000);
+  const apply=snap=>{clearTimeout(to);const v=snap&&(typeof snap.data==='function'?snap.data():snap);
+    if(v&&v.tasks){const js=JSON.stringify(v);if(js===lastRemote)return;const m=merge(S,norm(v));const changed=JSON.stringify(m)!==JSON.stringify(S);S=m;try{localStorage.setItem('hw2',JSON.stringify(S))}catch(e){}
+      if(changed){applySet();rerender();if(!$('setV').hidden)renderSet()}$('sync').textContent='מסונכרן';if(JSON.stringify(m)!==js)save()}
+    else save()};
+  apply(await docRef.get());
+  if(docRef.onSnapshot)docRef.onSnapshot(apply,()=>{});
+}catch(e){$('sync').textContent='שומר במכשיר'}})();
+}
+</script>
+</body>
+</html>
