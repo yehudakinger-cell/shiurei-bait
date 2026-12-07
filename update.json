@@ -1,13 +1,13 @@
 {
- "v": "3.7",
- "code": 37,
+ "v": "3.8",
+ "code": 38,
  "shell": 1,
  "notes": [
-  "עדכון בדיקה: אם רואים את החלון הזה, העדכון האוטומטי עובד"
+  "תפריטים נפתחים ונסגרים בהנפשה חלקה, בכל פעם"
  ],
  "files": {
   "boot.js": "6a49e37e4942f9c9135d94eb4bb7988ce87054799bd28674f57bcc41bf4bb6a9",
-  "index.html": "7000e1b77efcd3ee41418a2eaad28124e4499d41a29828293d1326d916cbeef1",
-  "version.js": "51ebb1e990756baa6083e5369e2376f876a67ff7a6775701a3d6d2b83dfb33ea"
+  "index.html": "4476c993a3e87455544b481bc1ec11cfc8d7c8ccb5d1197ce0c0ced350d51d50",
+  "version.js": "458709a3e764501afac5db553a8eb503aa705a16b082e61434a37e1b8ed23c96"
  }
 }

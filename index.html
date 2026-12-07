@@ -95,7 +95,7 @@ li.it.new{animation:rise .35s cubic-bezier(.2,.8,.2,1) both}
 li.it.leaving{animation:leave .38s ease-in forwards}@keyframes leave{to{opacity:0;transform:translateX(-40px);max-height:0;padding:0}}
 li.it.leaving .chk,.steps button.pop,.chk.pop{animation:pop .35s ease-out}@keyframes pop{40%{transform:scale(1.3);background:var(--ok);color:#fff;border-color:var(--ok)}}
 .pvd{animation:rise .35s both}.pvd:nth-child(2){animation-delay:.03s}.pvd:nth-child(3){animation-delay:.06s}.pvd:nth-child(4){animation-delay:.09s}.pvd:nth-child(n+5){animation-delay:.12s}
-details[open]>:not(summary){animation:rise .3s both}
+details.anim{overflow:hidden}
 .toast{animation:toastIn .35s cubic-bezier(.2,.8,.2,1)}@keyframes toastIn{from{opacity:0;transform:translateY(30px)}}
 .ring.run{animation:breathe 4s ease-in-out infinite}@keyframes breathe{50%{transform:scale(1.04)}}
 .mark{background-size:100% 100%;animation:mark .7s .15s cubic-bezier(.2,.8,.2,1) both}.now:not(.enter) .mark{animation:none}@keyframes mark{from{background-size:0 100%}}
@@ -686,6 +686,18 @@ function whatsNew(){const V=window.APP_VER;if(!V||!V.code)return;const K='hwVer'
   if($('dlg').style.display==='flex')return;
   $('newH').textContent='עודכן לגרסה '+V.v;$('newL').innerHTML=(V.notes||[]).map(n=>'<li>'+esc(n)+'</li>').join('');$('newDlg').style.display='flex';$('newOk').onclick=()=>{$('newDlg').style.display='none'}}
 window.onAndroidBack=()=>{if($('newDlg').style.display==='flex'){$('newDlg').style.display='none';return true}if($('dlg').style.display==='flex'){closeDlg();return true}if(!$('setV').hidden){history.back();return true}return false};
+// every collapsible opens and closes with a smooth height animation, every time
+document.addEventListener('click',e=>{const sm=e.target.closest('summary');if(!sm)return;const d=sm.parentElement;
+  if(document.documentElement.classList.contains('noanim')||matchMedia('(prefers-reduced-motion: reduce)').matches||!d.animate)return;
+  e.preventDefault();if(d._a)d._a.cancel();
+  const from=d.offsetHeight,opening=!d.open;d.classList.add('anim');
+  if(opening)d.open=true;
+  const to=opening?d.scrollHeight:sm.offsetHeight+(parseFloat(getComputedStyle(d).paddingTop)||0)+(parseFloat(getComputedStyle(d).borderTopWidth)||0)*2;
+  if(opening)[...d.children].filter(c=>c!==sm).forEach((c,i)=>c.animate([{opacity:0,transform:'translateY(-8px)'},{opacity:1,transform:'none'}],{duration:260,delay:60+i*40,easing:'ease-out',fill:'backwards'}));
+  const a=d._a=d.animate([{height:from+'px'},{height:to+'px'}],{duration:opening?320:240,easing:'cubic-bezier(.2,.8,.2,1)'});
+  a.onfinish=()=>{if(!opening)d.open=false;d.classList.remove('anim');d._a=null};
+  a.oncancel=()=>{d.classList.remove('anim')};
+});
 function rerender(){renderNow();renderWR();renderWeek();renderList()}
 setInterval(()=>{if(today()!==day){day=today();skip.clear();rerender()}},60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)rerender()});
