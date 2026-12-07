@@ -665,7 +665,17 @@ function applySet(){const s=S.set,h=document.documentElement;WORK=(+s.work||25)*
 function renderSet(){updStatus();document.querySelectorAll('[data-s]').forEach(el=>{const v=S.set[el.dataset.s];if(el.type==='checkbox')el.checked=!!v;else el.value=String(v)});renderCaps()}
 $('setV').onchange=e=>{const el=e.target,k=el.dataset.s;if(!k)return;let v=el.type==='checkbox'?el.checked:el.value;if(['work','brk','nodue','font'].includes(k))v=+v;
   S.set[k]=v;S.set.u=now();applySet();save();rerender();toast('נשמר')};
-function showSet(on){$('setV').hidden=!on;$('mainV').hidden=on;$('setB').hidden=on;window.scrollTo(0,0);if(on)renderSet()}
+// page change: the old page slides away and fades, the new one slides in from the side it belongs to (RTL: deeper pages come from the left)
+let mainY=0,pgBusy=null;
+function showSet(on){const from=$(on?'mainV':'setV'),to=$(on?'setV':'mainV');if(pgBusy){const p=pgBusy;pgBusy=null;p.cancel()} // a tap mid-change: stay where we were
+  if(!to.hidden&&from.hidden)return;
+  const swap=()=>{if(on)mainY=scrollY;from.hidden=true;to.hidden=false;$('setB').hidden=on;window.scrollTo(0,on?0:mainY);if(on)renderSet()};
+  const calm=document.documentElement.classList.contains('noanim')||matchMedia('(prefers-reduced-motion: reduce)').matches||!from.animate;
+  if(calm){swap();return}
+  const dir=on?1:-1,ease='cubic-bezier(.2,.8,.2,1)';
+  const a=pgBusy=from.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateX('+(dir*40)+'px) scale(.985)'}],{duration:160,easing:'ease-in'});
+  a.onfinish=()=>{pgBusy=null;swap();to.animate([{opacity:0,transform:'translateX('+(-dir*48)+'px)'},{opacity:1,transform:'none'}],{duration:300,easing:ease})};
+  a.oncancel=()=>{}}
 $('setB').onclick=()=>{history.pushState({set:1},'');showSet(true)};
 $('setX').onclick=()=>history.back();
 window.addEventListener('popstate',()=>showSet(!!(history.state&&history.state.set)));

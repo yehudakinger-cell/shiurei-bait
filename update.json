@@ -1,13 +1,14 @@
 {
- "v": "3.8",
- "code": 38,
+ "v": "3.9",
+ "code": 39,
  "shell": 1,
  "notes": [
-  "תפריטים נפתחים ונסגרים בהנפשה חלקה, בכל פעם"
+  "מעבר חלק בין הדף הראשי להגדרות",
+  "חזרה מההגדרות מחזירה לאותו מקום בדף"
  ],
  "files": {
   "boot.js": "6a49e37e4942f9c9135d94eb4bb7988ce87054799bd28674f57bcc41bf4bb6a9",
-  "index.html": "4476c993a3e87455544b481bc1ec11cfc8d7c8ccb5d1197ce0c0ced350d51d50",
-  "version.js": "458709a3e764501afac5db553a8eb503aa705a16b082e61434a37e1b8ed23c96"
+  "index.html": "7dab4d4350f412b157fc1c81b218fd5e4a7886a24af111bc7cce092a9a10c459",
+  "version.js": "b89bd69132cd6b9ca77d8e392bdc28e337af6f3ad18d9af14625e02101ddca40"
  }
 }
