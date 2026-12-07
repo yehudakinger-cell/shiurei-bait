@@ -117,6 +117,8 @@ button svg.i{vertical-align:-.28em}.gear svg.i{width:22px;height:22px}li.it .chk
 button{display:inline-flex;align-items:center;justify-content:center;gap:6px}h2:has(svg.i){display:flex;align-items:center;gap:8px}h2 svg.i,button svg.i,summary svg.i{vertical-align:0;margin:0;display:block}i[data-ic]{align-items:center}summary .ic{align-items:center}.steps button{justify-content:flex-start}
 .notes{list-style:none;padding:0;margin:0}.notes li{padding:8px 0;border-bottom:1px solid var(--line)}.notes li:last-child{border:0}
 #upd p{margin:0 0 10px}
+[hidden]{display:none!important}
+.pg-move{will-change:transform,opacity;backface-visibility:hidden}
 </style>
 </head>
 <body>
@@ -673,11 +675,12 @@ function showSet(on){const from=$(on?'mainV':'setV'),to=$(on?'setV':'mainV');if(
   const calm=document.documentElement.classList.contains('noanim')||matchMedia('(prefers-reduced-motion: reduce)').matches||!from.animate;
   if(calm){swap();return}
   const dir=on?1:-1,ease='cubic-bezier(.2,.8,.2,1)';
-  const a=pgBusy=from.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateX('+(dir*40)+'px) scale(.985)'}],{duration:160,easing:'ease-in'});
-  a.onfinish=()=>{pgBusy=null;swap();to.animate([{opacity:0,transform:'translateX('+(-dir*48)+'px)'},{opacity:1,transform:'none'}],{duration:300,easing:ease})};
-  a.oncancel=()=>{}}
+  $('setB').hidden=true;from.classList.add('pg-move');
+  const a=pgBusy=from.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translate3d('+(dir*32)+'px,0,0)'}],{duration:160,easing:'ease-in'});
+  a.onfinish=()=>{pgBusy=null;from.classList.remove('pg-move');swap();to.classList.add('pg-move');to.animate([{opacity:0,transform:'translate3d('+(-dir*40)+'px,0,0)'},{opacity:1,transform:'none'}],{duration:300,easing:ease}).onfinish=()=>to.classList.remove('pg-move')};
+  a.oncancel=()=>{from.classList.remove('pg-move');$('setB').hidden=!$('mainV').hidden}}
 $('setB').onclick=()=>{history.pushState({set:1},'');showSet(true)};
-$('setX').onclick=()=>history.back();
+$('setX').onclick=()=>{if($('setV').hidden)return;if(history.state&&history.state.set)history.back();else showSet(false)};
 window.addEventListener('popstate',()=>showSet(!!(history.state&&history.state.set)));
 let wipeArm=0;$('wipe').onclick=()=>{if(Date.now()-wipeArm>4000){wipeArm=Date.now();$('wipe').textContent='בטוח? לחיצה נוספת מוחקת הכל';setTimeout(()=>{$('wipe').textContent='למחוק את כל הנתונים'},4000);return}
   const prev=JSON.stringify(S);for(const x of S.tasks)S.del[x.id]=now();S.tasks=[];S.refl=[];S.log=[];S.timer=null;save();ensureTick();rerender();$('wipe').textContent='למחוק את כל הנתונים';toast('כל המשימות נמחקו',prev)};
@@ -695,7 +698,7 @@ function whatsNew(){const V=window.APP_VER;if(!V||!V.code)return;const K='hwVer'
   try{localStorage.setItem(K,V.code)}catch(e){}if(!seen&&!S.tasks.length)return;
   if($('dlg').style.display==='flex')return;
   $('newH').textContent='עודכן לגרסה '+V.v;$('newL').innerHTML=(V.notes||[]).map(n=>'<li>'+esc(n)+'</li>').join('');$('newDlg').style.display='flex';$('newOk').onclick=()=>{$('newDlg').style.display='none'}}
-window.onAndroidBack=()=>{if($('newDlg').style.display==='flex'){$('newDlg').style.display='none';return true}if($('dlg').style.display==='flex'){closeDlg();return true}if(!$('setV').hidden){history.back();return true}return false};
+window.onAndroidBack=()=>{if($('newDlg').style.display==='flex'){$('newDlg').style.display='none';return true}if($('dlg').style.display==='flex'){closeDlg();return true}if(!$('setV').hidden){$('setX').click();return true}return false};
 // every collapsible opens and closes with a smooth height animation, every time
 document.addEventListener('click',e=>{const sm=e.target.closest('summary');if(!sm)return;const d=sm.parentElement;
   if(document.documentElement.classList.contains('noanim')||matchMedia('(prefers-reduced-motion: reduce)').matches||!d.animate)return;
