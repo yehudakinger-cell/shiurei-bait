@@ -281,13 +281,16 @@ function plan(){const days=[],cap=S.set.cap;const t0=today();
   return{days,late}}
 
 // ---- free text parser (offline, rule based) ----
-const SUBJ=[[/מתמטיק|מתימטיק|(?<![א-ת])חשבון|גאומטרי|גיאומטרי|הנדסה|אלגברה|טריגו/,'מתמטיקה'],[/פיזיק/,'פיזיקה'],[/כימי/,'כימיה'],[/ביולוגי/,'ביולוגיה'],[/מדעי המחשב|מדמ"?ח|תכנות|ג'אווה|java|python|פייתון/i,'מדעי המחשב'],[/אנגלית|english|unit\b/i,'אנגלית'],[/לשון|עברית|דקדוק/,'לשון'],[/ספרות/,'ספרות'],[/היסטורי/,'היסטוריה'],[/תנ"?ך|תורה/,'תנ"ך'],[/אזרחות/,'אזרחות'],[/גאוגרפי|גיאוגרפי/,'גאוגרפיה'],[/ערבית/,'ערבית'],[/מדעים/,'מדעים'],[/תלמוד|גמרא|משנה/,'תלמוד']];
+const SUBJ=[[/\bmaths?\b|מתמטיק|מתימטיק|(?<![א-ת])חשבון|גאומטרי|גיאומטרי|הנדסה|אלגברה|טריגו/i,'מתמטיקה'],[/פיזיק|\bphysics\b/i,'פיזיקה'],[/כימי|\bchemistry\b/i,'כימיה'],[/ביולוגי|\bbiology\b/i,'ביולוגיה'],[/מדעי המחשב|מדמ"?ח|תכנות|ג'אווה|java|python|פייתון/i,'מדעי המחשב'],[/אנגלית|english|unit\b/i,'אנגלית'],[/לשון|עברית|דקדוק/,'לשון'],[/ספרות|\bliterature\b/i,'ספרות'],[/היסטורי|\bhistory\b/i,'היסטוריה'],[/תנ"?ך|תורה/,'תנ"ך'],[/אזרחות/,'אזרחות'],[/גאוגרפי|גיאוגרפי/,'גאוגרפיה'],[/ערבית/,'ערבית'],[/מדעים/,'מדעים'],[/תלמוד|גמרא|משנה/,'תלמוד']];
 const BOOKS=['ארכימדס','בני גורן','יואל גבע','גבע','משבצת','מבט לחלוניים','צעדים','קרן לנדאו','דף עבודה','חוברת'];
 const WD={'ראשון':0,'שני':1,'שלישי':2,'רביעי':3,'חמישי':4,'שישי':5,'שבת':6,"א'":0,"ב'":1,"ג'":2,"ד'":3,"ה'":4,"ו'":5};
 const WDre="(ראשון|שני|שלישי|רביעי|חמישי|שישי|שבת|[א-ו]'|[א-ו]׳)";
 function nextWd(w){const d=new Date();let n=(w-d.getDay()+7)%7;if(n===0)n=7;d.setDate(d.getDate()+n);return ymd(d)}
+const EWD={sunday:0,monday:1,tuesday:2,wednesday:3,thursday:4,friday:5,saturday:6};
 function findDate(s){
   let m;const t0=today();
+  if(m=s.match(/(?:\b(?:for|by|until|on|due)\s+)?\b(sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b/i))return[nextWd(EWD[m[1].toLowerCase()]),/(?:\b(?:for|by|until|on|due)\s+)?\b(?:sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b/i];
+  if(/\btomorrow\b/i.test(s))return[addD(t0,1),/(?:for |by )?tomorrow/i];
   if(/מחרתיים/.test(s))return[addD(t0,2),/(עד |ל|ב)?מחרתיים/];
   if(/(?<![א-ת])(?:ל|עד |)מחר(?![א-ת])/.test(s))return[addD(t0,1),/(עד |ל)?מחר/];
   if(/(?<![א-ת])(?:ל|עד |)היום(?![א-ת])/.test(s)&&!/היום ה?(ראשון|שני|שלישי|רביעי|חמישי|שישי)/.test(s))return[t0,/(עד |ל)?היום/];
@@ -327,6 +330,8 @@ function refMin(s){let m,min=0;
   if(/כולו|כל העמוד/.test(after))min+=12;
   else{let n=0;for(const x of after.matchAll(/(\d+)\s*[-–]\s*(\d+)|\d+/g))n+=x[2]?Math.abs(x[2]-x[1])+1:1;min+=n*4}
   return min}
+const NOISE=/^(?:ה?שיעורי בית|ש"ב|homework)[\s:!.]*$|^(?:בהצלחה|תודה(?: רבה)?|שבוע טוב|שבת שלום|יום טוב|חג שמח|good luck|thanks?(?: you)?)[\s!.,]*$|^(?:מקווה|אני מקווה|תזכורת:?$)|^[א-ת]{2,12}$(?<!^(?:ללמוד|לחזור|לסכם|לקרוא|לכתוב|להכין|לפתור))/i;
+const EMO=/[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\uFE0F\u200D]/gu;
 const GREET=/^(שלום|היי|הי|בוקר טוב|ערב טוב|תודה)(?=[\s,!.]|$)[^,!:]*?(?:[,!]\s*|$)/;
 const SKIPHDR=/שיעורי בית|ש"ב|לשבוע|לכולם|^להלן/;
 // lines about the whole message ("כל התרגילים האלה ... למבחן ביום רביעי", "הכנה למבחן") set context, not tasks
@@ -345,7 +350,10 @@ function parseText(txt){
   return out}
 function parseCore(txt){
   const out=[];let ctxS='',ctxD=null;
-  const lines=txt.replace(/\r/g,'').split('\n').map(x=>x.replace(/^\s*(?:[-*–·•]|\d+[.)](?=\s))\s*/,'').trim());
+  const lines=txt.replace(/\r/g,'').replace(EMO,'').split('\n').map(x=>x.replace(/^\s*(?:[-*–·•]|\d+[.)](?=\s))\s*/,'').trim()).map((x,i,a)=>{
+    // a lone name right after a sign-off ("תודה, רונית") and chatter lines are not tasks
+    const y=x.replace(GREET,'').trim();if(x&&!y&&/^תודה/.test(x))return '';if(NOISE.test(y)&&!/\d/.test(y))return '';
+    if(i&&/^תודה/.test(a[i-1].trim())&&/^[א-ת]{2,12}$/.test(x))return '';return x});
   const known=new Set([...BOOKS,...(S.set.books||[])]);
   const cnt={};lines.forEach(l=>{const k=l.replace(/[:.]$/,'');if(k&&!/\d/.test(k)&&k.split(/\s+/).length<=3)cnt[k]=(cnt[k]||0)+1});
   const nextNon=i=>{for(let j=i+1;j<lines.length;j++)if(lines[j])return lines[j];return''};
@@ -374,13 +382,20 @@ function parseCore(txt){
     if(hdr&&SKIPHDR.test(pd)){if(dt)ctxD=dt;continue}
     if(g&&(isRef(p)||plus)){if(p==='+'){plus=true;continue}plus=false;if(dt)g.date=dt;const it=pd.replace(/[\s.]+$/,'').trim();if(it){g.items.push(it);g.min+=isRef(it)?refMin(it):30}continue}
     close();
-    for(let q of p.split(/;|(?<=[.!?])\s+(?=\S)/)){q=q.trim();if(!q)continue;
+    const SUBJRE=SUBJ.map(x=>x[0].source).join('|');
+    const parts=[];for(let s of p.split(/;|(?<=(?<!(?:^|[\s(])(?:p|pp|ex|q|no|pg|nr|עמ|תר|ש|מס))[.!?])\s+(?=[^\d\s])/i))
+      // "מתמטיקה עמ' 120 ... ופיזיקה דף 2": each subject is its own task
+      for(const s2 of s.split(new RegExp('\\s+(?:ו|וגם\\s+|,\\s*)(?=(?:'+SUBJRE+'))','i'))){
+        // "שאלה 4 סעיפים א-ד, שאלה 6": one task per question, each keeps the page
+        const qs=s2.split(/,\s*(?=(?:שאלה|תרגיל|question|ex\.?)\s*\d)/i);const pg=(qs[0].match(/עמ\S*\s*\d+|עמוד\s*\d+|p\.?\s*\d+|page\s*\d+/i)||[''])[0];
+        qs.forEach((x,k)=>parts.push(k&&pg&&!x.includes(pg)?pg+' '+x:x))}
+    for(let q of parts){q=q.trim();if(!q)continue;
       const subj=findSubj(q);const[date,dre]=findDate(q);
       let title=(dre?q.replace(dre,' '):q).replace(/\s{2,}/g,' ').replace(/^[\s:,\-–]+|[\s:,.\-–]+$/g,'').trim();
-      if(subj)title=title.replace(new RegExp('^'+subj.replace(/"/g,'"?')+'\\s*[:\\-–]\\s*'),'')||title;
+      if(subj)title=title.replace(new RegExp('^'+subj.replace(/"/g,'"?')+'\\s*[:\\-–]?\\s+'),'')||title;
       if(title.length<3)continue;
-      const test=/מבחן|בוחן|בגרות|מבדק|מתכונת|quiz|test/i.test(q);const d=date||ctxD;
-      const xm=q.match(/(?:תרגיל(?:ים)?|שאלות|סעיפים)\s*(\d[\d\s,\-–ו]*)/),xl=xm?exList(xm[1]):[];
+      const test=/מבחן|בוחן|בגרות|מבדק|מתכונת|quiz|test/i.test(q);const d=date||dt||ctxD;
+      const xm=q.match(/(?:תרגיל(?:ים)?|תר['׳]?|שאלות|סעיפים|questions?|ex\.?)\s*(\d[\d\s,\-–ו]*)/i),xl=xm?exList(xm[1]):[];
       out.push({title,subs:xl.length>1&&xl.length<=30?xl.map(n=>({t:'תרגיל '+n,d:false})):[],subj:subj||ctxS,due:d||defDue(),noDate:!d,kind:test?'test':'hw',est:estOf(q),first:test?'לרשום מה נכנס למבחן ומה אני כבר יודע':'לפתוח את החומר ולעשות את הסעיף הראשון',where:'',start:''});
     }
   }
