@@ -289,14 +289,22 @@ function nextWd(w){const d=new Date();let n=(w-d.getDay()+7)%7;if(n===0)n=7;d.se
 const EWD={sunday:0,monday:1,tuesday:2,wednesday:3,thursday:4,friday:5,saturday:6};
 function findDate(s){
   let m;const t0=today();
-  if(m=s.match(/(?:\b(?:for|by|until|on|due)\s+)?\b(sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b/i))return[nextWd(EWD[m[1].toLowerCase()]),/(?:\b(?:for|by|until|on|due)\s+)?\b(?:sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b/i];
-  if(/\btomorrow\b/i.test(s))return[addD(t0,1),/(?:for |by )?tomorrow/i];
   if(/מחרתיים/.test(s))return[addD(t0,2),/(עד |ל|ב)?מחרתיים/];
   if(/(?<![א-ת])(?:ל|עד |)מחר(?![א-ת])/.test(s))return[addD(t0,1),/(עד |ל)?מחר/];
-  if(/(?<![א-ת])(?:ל|עד |)היום(?![א-ת])/.test(s)&&!/היום ה?(ראשון|שני|שלישי|רביעי|חמישי|שישי)/.test(s))return[t0,/(עד |ל)?היום/];
-  if(m=s.match(/בעוד (\d+) ימים/))return[addD(t0,+m[1]),/בעוד \d+ ימים/];
+  if(/(?:(?<![א-ת])(?:ל|עד )היום|(?<![א-ת])היום\s*[.!]?$)/.test(s)&&!/היום ה?(ראשון|שני|שלישי|רביעי|חמישי|שישי)/.test(s))return[t0,/(עד |ל)?היום/];
+  if(m=s.match(/(?:בעוד|תוך|within|in) (\d+) (?:ימים|days)/i))return[addD(t0,+m[1]),/(?:עד |ב)?(?:בעוד|תוך|within|in) \d+ (?:ימים|days)/i];
+  if(/סוף (?:ה)?שבוע|end of (?:the )?week/i.test(s))return[nextWd(5),/(?:עד |ל|ב)?(?:סוף (?:ה)?שבוע|end of (?:the )?week)/i];
+  if(m=s.match(/(\d{4})-(\d{1,2})-(\d{1,2})/))return[ymd(new Date(+m[1],m[2]-1,+m[3])),/(?:עד |ל|ב)?-?\d{4}-\d{1,2}-\d{1,2}/];
+  {const MO={'ינו':1,'פבר':2,'מרץ':3,'מרס':3,'אפר':4,'מאי':5,'יונ':6,'יול':7,'אוג':8,'ספט':9,'אוק':10,'נוב':11,'דצמ':12,jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
+   const he=/(\d{1,2})\s*(?:ב|ל)?(ינו|פבר|מרץ|מרס|אפר|מאי|יונ|יול|אוג|ספט|אוק|נוב|דצמ)[א-ת'׳]*(?:\s+(\d{4}))?/,en=/(?:(\d{1,2})\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?|(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?)(?:,?\s+(\d{4}))?/i;
+   let da=0,mo=0,y=0,hit=null;
+   if(m=s.match(he)){da=+m[1];mo=MO[m[2]];y=+m[3]||0;hit=he}else if(m=s.match(en)){da=+(m[1]||m[4]);mo=MO[(m[2]||m[3]).toLowerCase()];y=+m[5]||0;hit=en}
+   if(hit&&da>=1&&da<=31){const d=new Date();let r=ymd(new Date(y||d.getFullYear(),mo-1,da));if(!y&&r<addD(t0,-7))r=ymd(new Date(d.getFullYear()+1,mo-1,da));
+     return[r,new RegExp('(?:עד |ל|ב|due |by |on )?-?'+hit.source.replace(/^\(\?:/,'(?:'),'i')]}}
   if(/שבוע הבא|בעוד שבוע/.test(s))return[addD(t0,7),/(ב|ל)?(שבוע הבא|בעוד שבוע)/];
   if(m=s.match(/(?<![\d:])(\d{1,2})[\/.](\d{1,2})(?:[\/.](\d{2,4}))?(?!\d)/)){const mo=+m[2],da=+m[1];if(mo>=1&&mo<=12&&da>=1&&da<=31){const d=new Date();let y=m[3]?+m[3]:d.getFullYear();if(y<100)y+=2000;let r=ymd(new Date(y,mo-1,da));if(!m[3]&&r<addD(t0,-7))r=ymd(new Date(y+1,mo-1,da));return[r,/(?:עד |ל|ב|ה)?(?:ה)?-?\d{1,2}[\/.]\d{1,2}(?:[\/.]\d{2,4})?/]}}
+  if(m=s.match(/(?:\b(?:for|by|until|on|due)\s+)?\b(sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b/i))return[nextWd(EWD[m[1].toLowerCase()]),/(?:\b(?:for|by|until|on|due)\s+)?\b(?:sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b/i];
+  if(/\btomorrow\b/i.test(s))return[addD(t0,1),/(?:for |by )?tomorrow/i];
   const re=new RegExp("(?:עד |ל|ב)?(?:יום |היום )?"+WDre+"(?:\\s+הבא)?(?=[\\s,.:;!?)-]|$)");
   if(m=s.match(new RegExp("(?:יום |ל|ב|עד )"+WDre+"(\\s+הבא)?(?=[\\s,.:;!?)-]|$)"))){const k=m[1].replace('׳',"'");let r=nextWd(WD[k]);
     // "רביעי הבא" = next week's one when this week's is still ahead
@@ -305,8 +313,10 @@ function findDate(s){
 }
 function findSubj(s){for(const[r,n]of SUBJ)if(r.test(s))return n;for(const n of new Set(S.tasks.map(t=>t.subj).filter(Boolean)))if(s.includes(n))return n;return''}
 function estOf(s){let m;
-  if(m=s.match(/(?:תרגיל(?:ים)?|שאל(?:ות|ה)|סעיפים)\s*(\d+)\s*[-–עד ]+\s*(\d+)/))return Math.min(120,Math.max(15,(Math.abs(m[2]-m[1])+1)*6));
-  if(m=s.match(/(?:עמ(?:'|ודים|וד)?)\s*(\d+)\s*[-–עד ]+\s*(\d+)/))return Math.min(120,Math.max(15,(Math.abs(m[2]-m[1])+1)*5));
+  if(/שעה וחצי|1\.5 שעות/.test(s))return 90;if(/שעתיים/.test(s))return 120;if(/חצי שעה/.test(s))return 30;if(/רבע שעה/.test(s))return 15;
+  if(m=s.match(/(\d+)\s*(?:דקות|דק['׳]|min(?:utes)?)/i))return Math.min(240,Math.max(5,+m[1]));if(m=s.match(/(\d+)\s*(?:שעות|hours?)/i))return Math.min(240,+m[1]*60);
+  if(m=s.match(/(?:תרגיל(?:ים)?|שאל(?:ות|ה)|סעיפים)\s*(\d+)\s*(?:[-–]|עד)\s*(\d+)/))return Math.min(120,Math.max(15,(Math.abs(m[2]-m[1])+1)*6));
+  if(m=s.match(/(?:עמ(?:'|ודים|וד)?)\s*(\d+)\s*(?:[-–]|עד)\s*(\d+)/))return Math.min(120,Math.max(15,(Math.abs(m[2]-m[1])+1)*5));
   if(/(?<!דף )עבודה|פרויקט|מטלה|חיבור|עבודת/.test(s))return 90;
   return 30}
 function exList(s){const o=[];for(const x of s.matchAll(/(\d+)\s*[-–]\s*(\d+)|\d+/g)){if(x[2]){const a=+x[1],b=+x[2];if(b>=a&&b-a<=20){for(let i=a;i<=b;i++)o.push(i)}else o.push(x[0])}else o.push(+x[0])}return o}
@@ -330,12 +340,25 @@ function refMin(s){let m,min=0;
   if(/כולו|כל העמוד/.test(after))min+=12;
   else{let n=0;for(const x of after.matchAll(/(\d+)\s*[-–]\s*(\d+)|\d+/g))n+=x[2]?Math.abs(x[2]-x[1])+1:1;min+=n*4}
   return min}
-const NOISE=/^(?:ה?שיעורי בית|ש"ב|homework)[\s:!.]*$|^(?:בהצלחה|תודה(?: רבה)?|שבוע טוב|שבת שלום|יום טוב|חג שמח|good luck|thanks?(?: you)?)[\s!.,]*$|^(?:מקווה|אני מקווה|תזכורת:?$)|^[א-ת]{2,12}$(?<!^(?:ללמוד|לחזור|לסכם|לקרוא|לכתוב|להכין|לפתור))/i;
+const NOISE=/^https?:\/\/\S+$|^(?:ה?שיעורי בית|ש"ב|homework)[\s:!.]*$|^(?:בהצלחה|תודה(?: רבה)?|שבוע טוב|שבת שלום|יום טוב|חג שמח|good luck|thanks?(?: you)?)[\s!.,]*$|^(?:מקווה|אני מקווה|תזכורת:?$)|^[א-ת]{2,12}$(?<!^(?:ללמוד|לחזור|לסכם|לקרוא|לכתוב|להכין|לפתור))/i;
 const EMO=/[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\uFE0F\u200D]/gu;
 const GREET=/^(שלום|היי|הי|בוקר טוב|ערב טוב|תודה)(?=[\s,!.]|$)[^,!:]*?(?:[,!]\s*|$)/;
 const SKIPHDR=/שיעורי בית|ש"ב|לשבוע|לכולם|^להלן/;
 // lines about the whole message ("כל התרגילים האלה ... למבחן ביום רביעי", "הכנה למבחן") set context, not tasks
-function parseText(txt){
+const HEU={'אחד':1,'אחת':1,'שניים':2,'שתיים':2,'שני':2,'שתי':2,'שלוש':3,'שלושה':3,'ארבע':4,'ארבעה':4,'חמש':5,'חמישה':5,'שש':6,'שישה':6,'שבע':7,'שבעה':7,'שמונה':8,'תשע':9,'תשעה':9,'עשר':10,'עשרה':10};
+const HET={'עשרים':20,'שלושים':30,'ארבעים':40,'חמישים':50,'שישים':60,'שבעים':70,'שמונים':80,'תשעים':90,'מאה':100,'מאתיים':200};
+// "חמישים ושניים" -> 52 (only after a page/exercise word, so "שלושה תרגילים" stays a count)
+function heNum(w){let n=0,any=false;for(let x of w.split(/\s+/)){x=x.replace(/^ו/,'');if(HET[x]){n+=HET[x];any=true}else if(HEU[x]){n+=HEU[x];any=true}else if(x==='עשר'||x==='עשרה'){n+=10}else return null}return any?n:null}
+function normText(txt){
+  const W='(?:'+[...Object.keys(HET),...Object.keys(HEU)].join('|')+')';
+  txt=txt.replace(new RegExp('((?:מ|ב|ל)?(?:עמוד|עמ[\'׳]?|פרק|תרגיל|שאלה|דף)\\s+)('+W+'(?:\\s+ו?'+W+')*)(?![א-ת])','g'),(m,a,b)=>{const n=heNum(b);return n?a+n:m});
+  txt=txt.replace(/(\d+)\s+(?:עד|to|through)\s+(\d+)(?![\/.\d])/g,'$1-$2');
+  // tables (tabs or |pipes|): one row = one line, header and separator rows dropped
+  return txt.split('\n').map(l=>{if(!/\t|\|/.test(l))return l;if(/^\s*\|?\s*:?-{2,}/.test(l))return '';
+    const c=l.split(/\t|\|/).map(x=>x.trim()).filter(Boolean);
+    if(c.length>1&&c.every(x=>/^(?:מקצוע|משימה|משימות|תאריך|עד|הגשה|מועד|הערות|subject|task|due|date|notes)$/i.test(x)))return '';
+    return c.join(' ')}).join('\n')}
+function parseText(txt){txt=normText(txt);
   let gd=null,test=false,time='';
   const keep=txt.replace(/\r/g,'').split('\n').filter(l=>{const s=l.trim();
     if(/^(?:הכנה|חזרה|לימוד) ל(?:מבחן|בוחן|בגרות)\s*[:.]?$/.test(s)){test=true;return false}
@@ -352,7 +375,7 @@ function parseCore(txt){
   const out=[];let ctxS='',ctxD=null;
   const lines=txt.replace(/\r/g,'').replace(EMO,'').split('\n').map(x=>x.replace(/^\s*(?:[-*–·•]|\d+[.)](?=\s))\s*/,'').trim()).map((x,i,a)=>{
     // a lone name right after a sign-off ("תודה, רונית") and chatter lines are not tasks
-    const y=x.replace(GREET,'').trim();if(x&&!y&&/^תודה/.test(x))return '';if(NOISE.test(y)&&!/\d/.test(y))return '';
+    const y=x.replace(GREET,'').trim();if(x&&!y&&/^תודה/.test(x))return '';if(/^https?:\/\/\S+$/.test(y))return '';if(NOISE.test(y)&&!/\d/.test(y)&&!findSubj(y))return '';
     if(i&&/^תודה/.test(a[i-1].trim())&&/^[א-ת]{2,12}$/.test(x))return '';return x});
   const known=new Set([...BOOKS,...(S.set.books||[])]);
   const cnt={};lines.forEach(l=>{const k=l.replace(/[:.]$/,'');if(k&&!/\d/.test(k)&&k.split(/\s+/).length<=3)cnt[k]=(cnt[k]||0)+1});
@@ -372,8 +395,14 @@ function parseCore(txt){
     const[dt,dr]=findDate(p);
     const pd=(dr?p.replace(dr,' '):p).replace(/\s{2,}/g,' ').trim();
     const hdr=/:$/.test(pd)&&!/\d/.test(pd);
-    const core=pd.replace(/:$/,'').replace(new RegExp(SUBJ.map(x=>x[0].source).join('|'),'gi'),'').replace(/[:\-–\s]|(?:ב|ל)?(?:שיעורי בית|שיעור|ש"ב|יום|עד)/g,'');
+    const core=pd.replace(/:$/,'').replace(/^(?:מועד (?:ה)?הגשה|תאריך הגשה|להגשה|due(?: date)?|deadline)\s*:?/i,'').replace(/\d{1,2}:\d{2}\s*(?:am|pm)?|,|\b(?:sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b/gi,'').replace(new RegExp(SUBJ.map(x=>x[0].source).join('|'),'gi'),'').replace(/[:\-–\s]|(?:ב|ל)?(?:שיעורי בית|שיעור|ש"ב|יום|עד)/g,'');
     // subject and/or date header: "גאומטריה ליום ראשון:" / "למחר:"
+    const prevTask=out.length&&i&&lines[i-1]?out[out.length-1]:null;
+    if(prevTask&&!g&&findSubj(p)&&!prevTask.subj&&/^(?:כיתה\s*)?[א-י]["״׳']?[א-י]?\s*\d{0,2}$/.test(core.replace(/^ה/,""))){prevTask.subj=findSubj(p);continue}
+    if(prevTask&&!g&&dt&&core.length<3&&!findSubj(p)&&prevTask.noDate){prevTask.due=dt;prevTask.noDate=false;continue}
+    // exam material: "החומר: פונקציות, נגזרות" -> topics of the exam just above
+    {const em=p.match(/^(?:החומר|חומר(?: ל(?:מבחן|בוחן))?|נושאים|topics?|material)\s*:\s*(.+)$/i);const last=out[out.length-1];
+     if(em&&last&&last.kind==='test'){last.subs=em[1].split(/,\s*|\s+ו(?=[א-ת])/).map(x=>x.replace(/[.\s]+$/,'').trim()).filter(Boolean).map(x=>({t:x,d:false}));continue}}
     if(core.length<3&&(findSubj(p)||dt)){close();if(findSubj(p)){ctxS=findSubj(p);topic='';curSrc=''}if(dt)ctxD=dt;continue}
     if(isSrc(pd)){const s=pd.replace(/[:.]$/,'').trim();curSrc=s;if(g&&!g.items.length)g.src=s;else if(g)open(s);else open(s);if(dt)g.date=dt;continue}
     // topic: line ending with ':' or a short text line followed by references
@@ -390,9 +419,12 @@ function parseCore(txt){
         const qs=s2.split(/,\s*(?=(?:שאלה|תרגיל|question|ex\.?)\s*\d)/i);const pg=(qs[0].match(/עמ\S*\s*\d+|עמוד\s*\d+|p\.?\s*\d+|page\s*\d+/i)||[''])[0];
         qs.forEach((x,k)=>parts.push(k&&pg&&!x.includes(pg)?pg+' '+x:x))}
     for(let q of parts){q=q.trim();if(!q)continue;
+      {const em=q.match(/^(?:החומר|חומר(?: ל(?:מבחן|בוחן))?|נושאים|topics?|material)\s*:\s*(.+)$/i),last=out[out.length-1];
+       if(em&&last&&last.kind==='test'){last.subs=em[1].split(/,\s*|\s+ו(?=[א-ת])/).map(x=>x.replace(/[.\s]+$/,'').trim()).filter(Boolean).map(x=>({t:x,d:false}));continue}}
       const subj=findSubj(q);const[date,dre]=findDate(q);
       let title=(dre?q.replace(dre,' '):q).replace(/\s{2,}/g,' ').replace(/^[\s:,\-–]+|[\s:,.\-–]+$/g,'').trim();
       if(subj)title=title.replace(new RegExp('^'+subj.replace(/"/g,'"?')+'\\s*[:\\-–]?\\s+'),'')||title;
+      title=title.replace(/^(?:מטלה(?: חדשה)?|assignment|task|homework|hw)\s*:\s*/i,'').replace(/\s+:/g,':').replace(/^([A-Za-z ]{2,20}):\s*/,(m,w)=>findSubj(w)?'':m).trim();
       if(title.length<3)continue;
       const test=/מבחן|בוחן|בגרות|מבדק|מתכונת|quiz|test/i.test(q);const d=date||dt||ctxD;
       const xm=q.match(/(?:תרגיל(?:ים)?|תר['׳]?|שאלות|סעיפים|questions?|ex\.?)\s*(\d[\d\s,\-–ו]*)/i),xl=xm?exList(xm[1]):[];
