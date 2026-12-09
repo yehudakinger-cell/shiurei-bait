@@ -30,6 +30,13 @@ h2{font-size:20px;margin:28px 0 10px}
 .mark{background:linear-gradient(transparent 55%,var(--hl) 55%);color:inherit;padding:0 2px}
 .step{font-size:17px;margin:8px 0 12px}
 .steps{list-style:none;padding:0;margin:8px 0 12px;max-height:240px;overflow:auto}.steps li{margin:3px 0}.steps button{width:100%;text-align:start;justify-content:flex-start;font-weight:400;min-height:40px}.steps .sd{opacity:.55;text-decoration:line-through}.steps .cur{outline:2px solid var(--hl);font-weight:700}
+#focus{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;overflow:auto}
+#focus[hidden]{display:none!important}html.focusing body{overflow:hidden}
+#focus .fl{color:var(--mut);font-size:16px;font-weight:700}#focus .ft{font-size:24px;font-weight:800;max-width:520px}
+#focus .fr{position:relative;width:min(300px,72vw);aspect-ratio:1}#focus .fr svg{width:100%;height:100%;transform:rotate(-90deg)}
+#focus .fv{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:clamp(48px,16vw,76px);font-weight:800;font-variant-numeric:tabular-nums}
+#focus .fs{font-size:17px}#focus button{min-width:240px}#focus .fx{background:none;border:none;color:var(--mut);font-size:14px;min-height:44px}
+#focus.brk .fv{color:var(--ok)}.apps{max-height:340px;overflow:auto}
 .ring{position:relative;width:150px;height:150px}.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
 .ring .v{position:absolute;inset:0;display:grid;place-items:center;text-align:center;font-size:28px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
 .ring .v small{display:block;font-size:13px;font-weight:400;color:var(--mut)}
@@ -165,6 +172,12 @@ button{display:inline-flex;align-items:center;justify-content:center;gap:6px}h2:
   <label class="srow"><span><b>רטט בסוף הזמן</b></span><input type="checkbox" class="sw" data-s="vib"></label>
 </div>
 
+<h2><i data-ic="timer"></i> נעילה בזמן משימה</h2>
+<div class="card" id="lockCard">
+  <label class="srow"><span><b>לנעול את הטלפון בזמן ריכוז</b><small>רק השעון ואפליקציות שבחרת. בהפסקה ואחרי "סיימתי" הטלפון חופשי. שיחות תמיד אפשריות</small></span><input type="checkbox" class="sw" data-s="lock"></label>
+  <div id="lockSt"></div>
+</div>
+
 <h2><i data-ic="learn"></i> למידה</h2>
 <div class="card">
   <label class="srow"><span><b>"מה למדת?" אחרי משימה</b><small>שאלה קצרה מהזיכרון. מחזקת את מה שלמדת</small></span><input type="checkbox" class="sw" data-s="learn"></label>
@@ -242,7 +255,7 @@ const addD=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return ymd(d)};
 const dayDiff=s=>Math.round((parse(s)-parse(today()))/864e5);
 const DN=['א׳','ב׳','ג׳','ד׳','ה׳','ו׳','ש׳'];
 const now=()=>Date.now();
-const blank=()=>({v:2,tasks:[],log:[],del:{},refl:[],set:{cap:[120,120,120,120,120,60,0],books:[],u:0,work:25,brk:5,sound:true,vib:true,anim:true,conf:true,tap:'light',theme:'auto',font:1,nodue:1,split:'ex',learn:true,rev:true,wr:true,streak:true},timer:null});
+const blank=()=>({v:2,tasks:[],log:[],del:{},refl:[],set:{cap:[120,120,120,120,120,60,0],books:[],u:0,work:25,brk:5,sound:true,vib:true,anim:true,conf:true,tap:'light',theme:'auto',font:1,nodue:1,split:'ex',learn:true,rev:true,wr:true,streak:true,lock:true,allow:[]},timer:null});
 let S=blank();
 
 function norm(x){const s=blank();if(!x||typeof x!=='object')return s;
@@ -514,10 +527,13 @@ function schedule(){if(!AND||!AND.schedule)return;let had=[];try{had=JSON.parse(
 let WORK=25*60,BREAK=5*60;let tick=null;
 function tmEl(){const T=S.timer;if(!T)return 0;return Math.max(0,(T.acc||0)+(T.run?Math.max(0,now()-T.start)/1000:0))}
 function tmSet(x){S.timer=x?{...x,u:now()}:null}
-function tmStop(){const T=S.timer;if(!T)return;if(T.mode==='work'){const t=S.tasks.find(x=>x.id===T.id);if(t){t.spent=(t.spent||0)+Math.min(tmEl(),2*WORK);touch(t)}}tmSet(null)}
+// auto cycle: work and break follow each other by themselves until the task is done (cycle start T.c0)
+function tmSync(){const T=S.timer;if(!T||!T.auto)return;const el=Math.max(0,(now()-T.c0)/1000),cyc=WORK+BREAK,r=el%cyc,mode=r<WORK?'work':'break';
+  T.n=Math.floor(el/cyc);T.run=true;T.acc=0;T.start=now()-(mode==='work'?r:r-WORK)*1000;if(T.mode!==mode){T.mode=mode;beep();save()}}
+function tmStop(){const T=S.timer;if(!T)return;if(T.auto){tmSync();const t=S.tasks.find(x=>x.id===T.id);if(t){t.spent=(t.spent||0)+T.n*WORK+(T.mode==='work'?tmEl():WORK);touch(t)}tmSet(null);return}if(T.mode==='work'){const t=S.tasks.find(x=>x.id===T.id);if(t){t.spent=(t.spent||0)+Math.min(tmEl(),2*WORK);touch(t)}}tmSet(null)}
 function beep(){if(S.set.sound)try{const a=new (window.AudioContext||window.webkitAudioContext)();[0,.35,.7].forEach(s=>{const o=a.createOscillator(),g=a.createGain();o.frequency.value=880;o.connect(g);g.connect(a.destination);g.gain.setValueAtTime(.2,a.currentTime+s);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+s+.3);o.start(a.currentTime+s);o.stop(a.currentTime+s+.3)})}catch(e){}
   if(S.set.vib){try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}try{AND&&AND.vibrate&&AND.vibrate()}catch(e){}}}
-function onTick(){const T=S.timer;if(T&&T.run){const len=T.mode==='work'?WORK:BREAK;if(tmEl()>=len&&!T.rang){T.rang=1;beep();save()}}renderNow()}
+function onTick(){const T=S.timer;tmSync();if(T&&T.run&&!T.auto){const len=T.mode==='work'?WORK:BREAK;if(tmEl()>=len&&!T.rang){T.rang=1;beep();save()}}renderNow()}
 function ensureTick(){const r=S.timer&&S.timer.run;if(r&&!tick)tick=setInterval(onTick,1000);if(!r&&tick){clearInterval(tick);tick=null}}
 
 const skip=new Set();
@@ -525,7 +541,7 @@ function pick(){const P=plan();const ids=P.days[0].items.map(x=>x.t);const o=[..
 
 let askId=0;
 let nowKey='';
-function renderNow(){
+function renderNow(){renderFocus();
   const el=$('now'),T=S.timer;queueMicrotask(()=>{const k=(askId?'a'+askId:'')+(S.timer&&S.timer.mode==='break'?'b':'')+(el.querySelector('.t')||{}).textContent;if(k!==nowKey){nowKey=k;el.classList.remove('enter');void el.offsetWidth;el.classList.add('enter')}else el.classList.remove('enter');const rg=el.querySelector('.ring');if(rg)rg.classList.toggle('run',!!(S.timer&&S.timer.run))});
   const at=askId&&S.tasks.find(x=>x.id===askId&&x.done);if(askId&&!at)askId=0;
   if(at){el.innerHTML=`<div style="grid-column:1/-1"><div class="lab">כל הכבוד, סיימת: ${esc(at.title)}</div><div class="t" style="font-size:22px">בלי להסתכל: מה הדבר העיקרי שלמדת?</div>
@@ -556,13 +572,44 @@ function renderNow(){
   ${(t.rev||t.kind==='test')&&notes(t).length?`<details style="margin-bottom:10px"><summary class="lab" style="min-height:44px;font-size:16px;font-weight:700;color:var(--ink)">מה כתבת שלמדת (${notes(t).length}). קודם לנסות להיזכר, אחר כך לפתוח</summary><ul class="lab">${notes(t).map(n=>'<li>• '+esc(n)+'</li>').join('')}</ul></details>`:''}
   <div class="row"><button class="pri" id="go">${left<=0?'להפסקה':run?'עצירה':e>0?'להמשיך':ic('play')+' להתחיל'}</button>${nextSub?'<button id="subOk">סיימתי את זה</button>':''}<button id="fin">סיימתי הכל</button><button id="skip">משימה אחרת</button></div>${!e?'<div class="lab" style="margin-top:6px">רק להתחיל. גם 2 דקות זה בסדר, הטיימר סופר '+S.set.work+' דקות ואז הפסקה.</div>':''}</div>
   <div class="ring"><svg viewBox="0 0 150 150"><circle cx="75" cy="75" r="66" fill="none" stroke="var(--line)" stroke-width="12"/><circle cx="75" cy="75" r="66" fill="none" stroke="var(--hl)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-Math.min(1,e/WORK))}"/></svg><div class="v">${left>0?fmt(left):'הפסקה!'}<small>${left>0?'מיקוד':'מגיעה לך'}</small></div></div>`;
-  $('go').onclick=()=>{if(left<=0){tmStop();tmSet({id:t.id,mode:'break',acc:0,start:now(),run:true})}else if(run){S.timer.acc=tmEl();S.timer.run=false;tmSet(S.timer)}else{if(S.timer&&!mine)tmStop();tmSet({id:t.id,mode:'work',acc:mine?S.timer.acc:0,start:now(),run:true})}save();ensureTick();renderNow()};
+  $('go').onclick=()=>{if(left<=0){tmStop();tmSet({id:t.id,mode:'break',acc:0,start:now(),run:true})}else if(run){S.timer.acc=tmEl();S.timer.run=false;tmSet(S.timer)}else{const a=mine?S.timer.acc||0:0;if(S.timer&&!mine)tmStop();tmSet({id:t.id,mode:'work',auto:1,n:0,c0:now()-a*1000,acc:0,start:now(),run:true});if(AND&&AND.lockReady&&S.set.lock!==false&&!AND.lockReady())toast('הנעילה עוד לא פעילה: צריך להפעיל אותה פעם אחת בהגדרות')}save();ensureTick();renderNow()};
   if(nextSub)$('subOk').onclick=()=>{const prev=JSON.stringify(S);const ps=t.subs.map(x=>x.d);nextSub.d=true;touch(t);if(t.subs.every(x=>x.d)){done(t.id,prev,ps);return}save();rerender();toast('סומן: '+nextSub.t,prev)};
   el.querySelectorAll('[data-sub]').forEach(b=>b.onclick=()=>{burst(b);const x=t.subs[+b.dataset.sub];const prev=JSON.stringify(S),ps=t.subs.map(q=>q.d);x.d=!x.d;touch(t);if(t.subs.every(q=>q.d)){done(t.id,prev,ps);return}save();renderNow();renderList()});
   $('fin').onclick=()=>{burst($('fin'));done(t.id)};
   $('skip').onclick=()=>{if(S.timer&&S.timer.id===t.id){S.timer.acc=tmEl();S.timer.run=false;tmStop()}skip.add(t.id);if(openT().every(x=>skip.has(x.id)))skip.clear();save();ensureTick();rerender()};
   ensureTick();
 }
+let fKey='',lockK='';
+function renderFocus(){const f=$('focus'),T=S.timer,t=T&&T.auto&&S.tasks.find(x=>x.id===T.id&&!x.done);
+  if(!t){if(!f.hidden){f.hidden=true;fKey='';document.documentElement.classList.remove('focusing')}lockSync();return}
+  tmSync();const brk=T.mode==='break',len=brk?BREAK:WORK,C=2*Math.PI*120,nextSub=t.subs.find(x=>!x.d);
+  const k=T.id+T.mode+(nextSub?t.subs.indexOf(nextSub):-1);
+  if(f.hidden||k!==fKey){fKey=k;f.hidden=false;document.documentElement.classList.add('focusing');f.className=brk?'brk':'';
+    f.innerHTML='<div class="fl">'+(brk?'הפסקה · הטלפון פתוח':'מיקוד · '+esc(t.subj||'כללי'))+'</div><div class="ft">'+esc(t.title)+'</div>'+
+      '<div class="fr"><svg viewBox="0 0 260 260"><circle cx="130" cy="130" r="120" fill="none" stroke="var(--line)" stroke-width="14"/><circle id="fArc" cx="130" cy="130" r="120" fill="none" stroke="'+(brk?'var(--ok)':'var(--hl)')+'" stroke-width="14" stroke-linecap="round" stroke-dasharray="'+C+'"/></svg><div id="fV" class="fv"></div></div>'+
+      '<div class="fl" id="fN"></div>'+
+      (!brk&&nextSub?'<div class="fs">עכשיו: <b>'+esc(nextSub.t)+'</b></div><button id="fSub">סיימתי את השלב</button>':'')+
+      '<button class="pri" id="fDone">'+ic('check')+' סיימתי את המשימה</button><button class="fx" id="fEsc">יציאה בלי לסיים: להחזיק 3 שניות</button>';
+    $('fDone').onclick=()=>{burst($('fDone'));done(t.id)};
+    if($('fSub'))$('fSub').onclick=()=>{const prev=JSON.stringify(S),ps=t.subs.map(x=>x.d);nextSub.d=true;touch(t);if(t.subs.every(x=>x.d)){done(t.id,prev,ps);return}save();rerender()};
+    let hold=null;const e=$('fEsc'),stop=()=>{clearTimeout(hold);hold=null;e.textContent='יציאה בלי לסיים: להחזיק 3 שניות'};
+    e.onpointerdown=()=>{e.textContent='ממשיכים להחזיק…';hold=setTimeout(()=>{hold=null;tmStop();save();ensureTick();rerender()},3000)};
+    e.onpointerup=e.onpointerleave=e.onpointercancel=stop;e.oncontextmenu=x=>x.preventDefault()}
+  const el=tmEl(),left=len-el;$('fV').textContent=fmt(left);$('fArc').setAttribute('stroke-dashoffset',C*(1-Math.min(1,el/len)));
+  $('fN').textContent=(brk?'אחר כך '+(+S.set.work||25)+' דקות מיקוד':'אחר כך '+(+S.set.brk||5)+' דקות הפסקה')+' · סבב '+(T.n+1);
+  lockSync()}
+// the phone lock follows the cycle by itself (FocusService), so breaks free the phone even while this page sleeps
+function lockSync(){if(!AND||!AND.lockOn)return;const T=S.timer,on=S.set.lock!==false&&!!T&&!!T.auto&&!$('focus').hidden,al=(S.set.allow||[]).join(',');
+  const k=on?[T.c0,WORK,BREAK,al].join('|'):'off';if(k===lockK)return;lockK=k;try{on?AND.lockOn(T.c0,WORK*1000,BREAK*1000,al):AND.lockOff()}catch(e){}}
+function renderLock(){const c=$('lockSt');if(!AND||!AND.lockReady){c.innerHTML='<div class="lab">הנעילה עובדת רק באפליקציה בטלפון. כאן מופיע רק מסך השעון.</div>';return}
+  let apps=[];try{apps=JSON.parse(AND.apps())}catch(e){}apps.sort((a,b)=>a[1].localeCompare(b[1],'he'));const al=new Set(S.set.allow||[]);
+  c.innerHTML=(AND.lockReady()?'<div class="lab" style="margin:8px 0">'+ic('check','sm')+' הרשאת הנעילה פעילה</div>':
+    '<div class="lab" style="margin:8px 0"><b>צריך להפעיל פעם אחת:</b><br>1. "להפעלת הנעילה", אחר כך "אפליקציות מותקנות" (או "שירותים שהורדו"), "שיעורי בית: נעילה בזמן משימה", ולהפעיל.<br>2. אם האפשרות אפורה: "מידע על האפליקציה", שלוש הנקודות למעלה, "אישור הגדרות מוגבלות". ואז שוב שלב 1.</div><div class="row"><button class="pri" id="lkA">להפעלת הנעילה</button><button id="lkI">מידע על האפליקציה</button></div>')+
+    '<details><summary class="lab" style="min-height:44px;font-size:16px;font-weight:700;color:var(--ink)">אפליקציות מותרות בזמן ריכוז ('+al.size+')</summary><div class="apps">'+
+    apps.map(([p,n])=>'<label class="srow"><span>'+esc(n)+'</span><input type="checkbox" class="sw" data-app="'+esc(p)+'"'+(al.has(p)?' checked':'')+'></label>').join('')+'</div></details>';
+  if($('lkA'))$('lkA').onclick=()=>AND.openLockSettings();if($('lkI'))$('lkI').onclick=()=>AND.openAppInfo()}
+$('lockCard').addEventListener('change',e=>{const p=e.target.dataset.app;if(!p)return;const al=new Set(S.set.allow||[]);e.target.checked?al.add(p):al.delete(p);S.set.allow=[...al];S.set.u=now();save();lockSync();
+  const s=$('lockCard').querySelector('summary');if(s)s.textContent='אפליקציות מותרות בזמן ריכוז ('+al.size+')'});
 function fmt(s){s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+pad(s%60)}
 const upcoming=t=>!!t.start&&!t.done&&new Date(t.start).getTime()>now();
 function fmtStart(s){const d=new Date(s);if(isNaN(d))return '';const k=ymd(d),dd=dayDiff(k);return (dd===0?'היום':dd===1?'מחר':DN[d.getDay()]+' '+d.getDate()+'/'+(d.getMonth()+1))+' ב-'+pad(d.getHours())+':'+pad(d.getMinutes())}
@@ -711,7 +758,7 @@ function applySet(){const s=S.set,h=document.documentElement;WORK=(+s.work||25)*
   if(s.theme==='auto')delete h.dataset.theme;else h.dataset.theme=s.theme;
   document.body.style.zoom=+s.font||1;h.classList.toggle('noanim',!s.anim);
   h.classList.remove('tap-off','tap-light','tap-strong');h.classList.add('tap-'+(s.tap||'light'))}
-function renderSet(){updStatus();document.querySelectorAll('[data-s]').forEach(el=>{const v=S.set[el.dataset.s];if(el.type==='checkbox')el.checked=!!v;else el.value=String(v)});renderCaps()}
+function renderSet(){updStatus();renderLock();document.querySelectorAll('[data-s]').forEach(el=>{const v=S.set[el.dataset.s];if(el.type==='checkbox')el.checked=!!v;else el.value=String(v)});renderCaps()}
 $('setV').onchange=e=>{const el=e.target,k=el.dataset.s;if(!k)return;let v=el.type==='checkbox'?el.checked:el.value;if(['work','brk','nodue','font'].includes(k))v=+v;
   S.set[k]=v;S.set.u=now();applySet();save();rerender();toast('נשמר')};
 // page change: the old page slides away and fades, the new one slides in from the side it belongs to (RTL: deeper pages come from the left)
@@ -745,7 +792,7 @@ function whatsNew(){const V=window.APP_VER;if(!V||!V.code)return;const K='hwVer'
   try{localStorage.setItem(K,V.code)}catch(e){}if(!seen&&!S.tasks.length)return;
   if($('dlg').style.display==='flex')return;
   $('newH').textContent='עודכן לגרסה '+V.v;$('newL').innerHTML=(V.notes||[]).map(n=>'<li>'+esc(n)+'</li>').join('');$('newDlg').style.display='flex';$('newOk').onclick=()=>{$('newDlg').style.display='none'}}
-window.onAndroidBack=()=>{if($('newDlg').style.display==='flex'){$('newDlg').style.display='none';return true}if($('dlg').style.display==='flex'){closeDlg();return true}if(!$('setV').hidden){$('setX').click();return true}return false};
+window.onAndroidBack=()=>{if(!$('focus').hidden)return true;if($('newDlg').style.display==='flex'){$('newDlg').style.display='none';return true}if($('dlg').style.display==='flex'){closeDlg();return true}if(!$('setV').hidden){$('setX').click();return true}return false};
 // every collapsible opens and closes with a smooth height animation, every time
 document.addEventListener('click',e=>{const sm=e.target.closest('summary');if(!sm)return;const d=sm.parentElement;
   if(document.documentElement.classList.contains('noanim')||matchMedia('(prefers-reduced-motion: reduce)').matches||!d.animate)return;
@@ -760,7 +807,7 @@ document.addEventListener('click',e=>{const sm=e.target.closest('summary');if(!s
 });
 function rerender(){renderNow();renderWR();renderWeek();renderList()}
 setInterval(()=>{if(today()!==day){day=today();skip.clear();rerender()}},60000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)rerender()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){rerender();if(!$('setV').hidden)renderLock()}});
 renderCaps();applySet();rerender();schedule();
 if($('verTxt'))$('verTxt').textContent=(window.APP_VER||{}).v||'';
 native('bootOk'); // the shell keeps a freshly downloaded version only once it has started
@@ -782,5 +829,6 @@ setTimeout(whatsNew,1200);
 }catch(e){$('sync').textContent='שומר במכשיר'}})();
 }
 </script>
+<div id="focus" hidden role="dialog" aria-modal="true" aria-label="מסך מיקוד"></div>
 </body>
 </html>
