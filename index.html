@@ -134,6 +134,7 @@ button{display:inline-flex;align-items:center;justify-content:center;gap:6px}h2:
 <div id="mainV">
 <p class="sub"><span id="streak"></span><br><span id="sync" class="lab">שומר במכשיר</span></p>
 
+<div id="focus" hidden role="dialog" aria-modal="true" aria-label="מסך מיקוד"></div>
 <section class="card now" id="now" aria-live="polite"></section>
 <section class="card" id="wr" style="display:none;margin-top:12px"></section>
 
@@ -829,6 +830,5 @@ setTimeout(whatsNew,1200);
 }catch(e){$('sync').textContent='שומר במכשיר'}})();
 }
 </script>
-<div id="focus" hidden role="dialog" aria-modal="true" aria-label="מסך מיקוד"></div>
 </body>
 </html>
