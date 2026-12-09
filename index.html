@@ -233,7 +233,7 @@ button{display:inline-flex;align-items:center;justify-content:center;gap:6px}h2:
   <label>סוג<select id="eK"><option value="hw">שיעורי בית</option><option value="test">מבחן / בוחן</option></select></label>
   <label>עד מתי<input id="eD" type="date" required></label>
   <label>כמה זמן זה ייקח (בדקות)<input id="eE" type="number" min="5" step="5" inputmode="numeric"></label>
-  <label class="full">שלבים (שורה לכל שלב)<textarea id="eU" rows="4"></textarea></label>
+  <label class="full">שלבים: כל שורה נהיית משימה נפרדת<textarea id="eU" rows="4"></textarea></label>
   <label class="full">הצעד הראשון (2 דקות)<input id="eF"></label>
   <label>מתי אתחיל (תזכורת)<input id="eW" type="datetime-local"></label>
   <label>איפה<input id="eP" placeholder="ליד השולחן"></label>
@@ -707,6 +707,11 @@ $('ef').onsubmit=e=>{e.preventDefault();const prev=JSON.stringify(S);
   if(!v.title||!v.due)return;
   if(v.start&&new Date(v.start).getTime()<now()-60000){toast('השעה שבחרת כבר עברה. בחרו שעה עתידית או השאירו ריק.');$('eW').focus();return}
   const wasEdit=!!editing;
+  // steps of homework: each open step becomes a task of its own (exam topics stay inside the exam)
+  {const open=v.subs.filter(x=>!x.d);if(v.kind!=='test'&&open.length){const est=Math.max(5,Math.round(v.est/open.length));
+    if(editing)delTask(editing.id);
+    for(const x of open)addTask({...v,title:v.title+': '+x.t,subs:[],est,start:x===open[0]?v.start:''});
+    closeDlg();save();rerender();toast(open.length+' משימות נוספו: '+v.title,prev);return}}
   if(editing){const t=editing;const moved=t.due!==v.due||t.kind!==v.kind||t.title!==v.title;Object.assign(t,v);touch(t);if(moved||t.kind==='test')syncReviews(t)}
   else addTask(v);
   closeDlg();save();rerender();toast((wasEdit?'נשמר':'נוסף: '+v.title)+(v.due<today()?'. שימו לב: התאריך כבר עבר':''),prev)};
