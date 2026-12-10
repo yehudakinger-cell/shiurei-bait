@@ -1,13 +1,14 @@
 {
- "v": "3.17",
- "code": 46,
+ "v": "3.18",
+ "code": 47,
  "shell": 1,
  "notes": [
-  "שלבים במשימה: כל שלב נהיה משימה נפרדת (במבחן הנושאים נשארים בתוכו)"
+  "הזמן לשאלה נלמד מהטיימר שלך: ממוצע בנושא, אחרת במקצוע, אחרת בכל המקצועות",
+  "תרגיל שלקח פי 3 מהרגיל לא נכנס לממוצע"
  ],
  "files": {
   "boot.js": "6a49e37e4942f9c9135d94eb4bb7988ce87054799bd28674f57bcc41bf4bb6a9",
-  "index.html": "b07201018df86b60bc9b847c49885dd39cf7af671ade387ce4d0c4b5bac51b01",
-  "version.js": "b2263bfdf0aba5c412cecb21cd98c655c7b63678b4d6048bdfed3b59ed6e76da"
+  "index.html": "20fc78885ba1d7488940983a98fc0ebeef14e57cd413c8ff50fdf21b86d9084a",
+  "version.js": "5b5a6c9ae9c9caede352e99d604edff31963cf450db0343f5de96d27665ffba9"
  }
 }

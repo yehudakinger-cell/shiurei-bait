@@ -274,9 +274,20 @@ function merge(a,b){const m=new Map();
   const rm=new Map();for(const r of [...(a.refl||[]),...(b.refl||[])]){const o=rm.get(r.wk);if(!o||r.at>o.at)rm.set(r.wk,r)}
   return{v:2,tasks,log,del,set,timer,refl:[...rm.values()].sort((x,y)=>x.wk.localeCompare(y.wk))}}
 
-function samples(){return S.tasks.filter(t=>t.done&&!t.rev&&t.est>0&&(t.spent||0)>=180).sort((a,b)=>a.doneOn.localeCompare(b.doneOn)).slice(-15).map(t=>({est:t.est,act:t.spent/60}))}
-function ratio(){const L=samples();if(L.length<3)return 1;const r=L.reduce((a,x)=>a+x.act,0)/L.reduce((a,x)=>a+x.est,0);return Math.min(3,Math.max(.5,r))}
-const real=t=>Math.round((t.est||30)*ratio());
+function samples(){return S.tasks.filter(t=>t.done&&!t.rev&&t.est>0&&(t.spent||0)>=180).filter(t=>!units(t)).sort((a,b)=>a.doneOn.localeCompare(b.doneOn)).slice(-15).map(t=>({est:t.est,act:t.spent/60,subj:t.subj}))}
+function ratio(subj){let L=samples();if(subj){const M=L.filter(x=>x.subj===subj);if(M.length>=3)L=M}if(L.length<3)return 1;const r=L.reduce((a,x)=>a+x.act,0)/L.reduce((a,x)=>a+x.est,0);return Math.min(3,Math.max(.5,r))}
+// time per question/exercise, learned from your own timer: same topic first (same book, pages within 10), then subject, then everything
+function units(t){const m=t.title.match(/(?:תרגיל(?:ים)?|תר['׳]|שאל(?:ה|ות)|סעיפים|questions?|ex\.?)\s*(\d[\d\s,\-–ו]*)/i);if(m){const n=exList(m[1]).length;return n||1}return 0}
+const pageOf=t=>{const m=t.title.match(/(?:עמ(?:וד|['׳])?|page|p\.)\s*(\d+)/i);return m?+m[1]:0};
+const bookOf=t=>t.title.split(/\s*(?:עמ(?:וד(?:ים)?|['׳])?|page|p\.)\s*\d/i)[0].trim();
+function qSamples(){return S.tasks.filter(t=>t.done&&!t.rev&&(t.spent||0)>=60&&units(t)).map(t=>({subj:t.subj,book:bookOf(t),page:pageOf(t),per:t.spent/60/units(t)}))}
+// average, without odd ones (3 times longer or shorter than usual) so one stuck exercise does not spoil it
+function avgPer(L){const s=L.map(x=>x.per).sort((a,b)=>a-b),md=s[s.length>>1],k=s.filter(x=>x<=md*3&&x>=md/3);return k.reduce((a,x)=>a+x,0)/k.length}
+function perQ(t){const L=qSamples(),p=pageOf(t),b=bookOf(t);
+  const lv=[[L.filter(x=>x.subj===t.subj&&p&&x.page&&x.book===b&&Math.abs(x.page-p)<=10),'בנושא הזה'],[L.filter(x=>x.subj===t.subj),'ב'+(t.subj||'כללי')],[L,'בכל המקצועות']];
+  for(const[x,w]of lv)if(x.length>=3)return{m:avgPer(x),n:x.length,w};return null}
+const real=t=>{const u=units(t),q=u&&perQ(t);if(q)return Math.max(2,Math.round(q.m*u));return Math.round((t.est||30)*ratio(t.subj))};
+function estWhy(t){const u=units(t),q=u&&perQ(t);return q?'לפי הממוצע שלך '+q.w+': '+(Math.round(q.m*10)/10)+' דק׳ לשאלה':''}
 const frac=t=>t.subs.length?t.subs.filter(x=>x.d).length/t.subs.length:0;
 const remain=t=>Math.max(5,Math.round(real(t)*(1-frac(t))-(t.subs.length?0:(t.spent||0)/60)));
 const openT=()=>S.tasks.filter(t=>!t.done).sort((a,b)=>a.due.localeCompare(b.due)||a.id-b.id);
@@ -569,7 +580,7 @@ function renderNow(){renderFocus();
   const nextSub=t.subs.find(x=>!x.d);
   el.innerHTML=`<div><div class="lab"><b>מה עושים עכשיו</b> · ${esc(t.subj||'כללי')}</div>
   <div class="t"><span class="mark">${esc(t.title)}</span></div>
-  <div class="lab">להגיש ${when} · ${dur(remain(t))}${t.rev?' · חזרה לקראת מבחן':''}</div>
+  <div class="lab">להגיש ${when} · ${dur(remain(t))+(estWhy(t)?'<br><small>'+esc(estWhy(t))+'</small>':'')}${t.rev?' · חזרה לקראת מבחן':''}</div>
   ${t.subs.length?`<ol class="steps" aria-label="שלבים">${t.subs.map((x,i)=>`<li><button data-sub="${i}" class="${x.d?'sd':''}${x===nextSub?' cur':''}" aria-pressed="${x.d}">${x.d?ic('check','sm'):(i+1)+'.'} ${esc(x.t)}</button></li>`).join('')}</ol>`:''}
   ${t.subs.length?`<div class="prog" aria-hidden="true"><i style="width:${Math.round(frac(t)*100)}%"></i></div><div class="lab">${t.subs.filter(x=>x.d).length} מתוך ${t.subs.length}</div>`:''}
   <div class="step">${nextSub?'שלב '+(t.subs.indexOf(nextSub)+1)+' מתוך '+t.subs.length+': <b>'+esc(nextSub.t)+'</b>':'צעד ראשון: '+esc(t.first||'לפתוח את החומר ולקרוא את השאלה הראשונה')}${t.where||upcoming(t)?'<br><span class="lab">'+esc([upcoming(t)?fmtStart(t.start):'',t.where].filter(Boolean).join(' · '))+'</span>':''}</div>
