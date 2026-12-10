@@ -654,12 +654,14 @@ $('lockCard').addEventListener('change',e=>{const p=e.target.dataset.app;if(!p)r
   const s=$('lockCard').querySelector('summary');if(s)s.textContent='אפליקציות מותרות בזמן ריכוז ('+al.size+')'});
 // "working" card: the real steps the app just did, one after another (tap to skip). Results are already computed.
 function work(title,steps,cb){const w=$('work'),calm=document.documentElement.classList.contains('noanim')||matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if(calm||!steps.length){cb&&cb();return}
+  if(!steps.length){cb&&cb();return}
   w.innerHTML='<div class="wk" role="status"><b>'+esc(title)+'</b><ol>'+steps.map(s=>'<li><i class="sp"></i><span>'+esc(s[0])+'</span><em></em></li>').join('')+'</ol><div class="bar"><i></i></div></div>';
   w.hidden=false;w.classList.remove('out');const lis=w.querySelectorAll('li'),bar=w.querySelector('.bar i');let i=0,fin=false,tm=0;
   const end=()=>{if(fin)return;fin=true;clearTimeout(tm);w.classList.add('out');setTimeout(()=>{w.hidden=true;w.classList.remove('out')},180);cb&&cb()};
   const step=()=>{if(i>0){const li=lis[i-1];li.classList.remove('on');li.classList.add('ok');li.querySelector('em').textContent=steps[i-1][1]||''}
     bar.style.width=Math.round(i/lis.length*100)+'%';if(i>=lis.length){tm=setTimeout(end,450);return}lis[i].classList.add('on');i++;tm=setTimeout(step,i===1?380:430)};
+  // animations off (in the app or in the phone's settings): show all results at once, still readable
+  if(calm){lis.forEach((li,k)=>{li.classList.add('ok');li.querySelector('em').textContent=steps[k][1]||''});bar.style.width='100%';tm=setTimeout(end,1800);w.onclick=end;return}
   tm=setTimeout(step,80);w.onclick=end}
 const heN=(n,one,many)=>n===1?one:n+' '+many;
 // where the plan put these tasks, and what does not fit

@@ -1,13 +1,13 @@
 {
- "v": "3.21",
- "code": 50,
+ "v": "3.22",
+ "code": 51,
  "shell": 1,
  "notes": [
-  "זמן פנוי: כפתור 'סיימתי, לחשב מחדש את השבוע'"
+  "כרטיס 'מה האפליקציה עושה' מופיע גם כשהאנימציות כבויות"
  ],
  "files": {
   "boot.js": "6a49e37e4942f9c9135d94eb4bb7988ce87054799bd28674f57bcc41bf4bb6a9",
-  "index.html": "e4b01cfe5710847e07bf8ab7977e3a42743c70350f5495273fe0d2e810a4bc6a",
-  "version.js": "56320bfd048f864d323f9579c06169bc60adf32ce938850e39528378e484ed7c"
+  "index.html": "a9f11bdbefa592f9d9c321413c6d0a731cc952db6849457183efbb2322b9a9d5",
+  "version.js": "ec3719f7b58a571600e574ff6a5f5aa0ee31f306c79f437d4b53736127af080f"
  }
 }
