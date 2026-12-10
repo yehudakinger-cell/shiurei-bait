@@ -794,7 +794,9 @@ $('parseB').onclick=()=>{const txt=$('paste').value;PV=parseText(txt);if(!PV.len
 
 // ---- settings & backup ----
 function renderCaps(){$('caps').innerHTML=S.set.cap.map((m,i)=>`<label>${DN[i]}<input type="number" min="0" step="15" inputmode="numeric" data-cap="${i}" value="${m}" aria-label="דקות פנויות ביום ${DN[i]}"></label>`).join('')}
-$('caps').addEventListener('change',()=>{const P=plan(),n=P.late.length,f=P.days.slice(0,7).reduce((a,d)=>a+d.cap,0);work('מחשב מחדש את השבוע',[['סופר זמן פנוי',f+' דק׳ ב-7 הימים הקרובים'],['משבץ מחדש',heN(openT().length,'משימה אחת','משימות')],['בודק עומס',n?heN(n,'משימה אחת לא נכנסת בזמן','משימות לא נכנסות בזמן'):'הכל נכנס בזמן']])});
+let capT=0,capK=S.set.cap.join();const capWork=()=>{clearTimeout(capT);if(S.set.cap.join()===capK)return;capK=S.set.cap.join();const P=plan(),n=P.late.length,f=P.days.slice(0,7).reduce((a,d)=>a+d.cap,0);work('מחשב מחדש את השבוע',[['סופר זמן פנוי',f+' דק׳ ב-7 הימים הקרובים'],['משבץ מחדש',heN(openT().length,'משימה אחת','משימות')],['בודק עומס',n?heN(n,'משימה אחת לא נכנסת בזמן','משימות לא נכנסות בזמן'):'הכל נכנס בזמן']])};
+// after a short pause in typing (closing the phone keyboard does not leave the field), or on leaving it
+$('caps').addEventListener('input',()=>{clearTimeout(capT);capT=setTimeout(capWork,1100)});$('caps').addEventListener('change',capWork);
 $('caps').oninput=e=>{const i=e.target.dataset.cap;if(i==null)return;S.set.cap[i]=Math.max(0,+e.target.value||0);S.set.u=now();save();renderWeek();renderNow()};
 $('bkCopy').onclick=async()=>{const txt=JSON.stringify(S);$('bkTxt').value=txt;let ok=false;
   try{if(AND&&AND.copy){AND.copy(txt);ok=true}else{await navigator.clipboard.writeText(txt);ok=true}}catch(e){}
