@@ -174,6 +174,7 @@ button{display:inline-flex;align-items:center;justify-content:center;gap:6px}h2:
 <div class="card">
   <p class="lab" style="margin-top:0">כמה דקות פנויות יש לך לשיעורי בית בכל יום. התוכנית לשבוע ממלאת את הימים לפי זה.</p>
   <div class="caps" id="caps"></div>
+  <button class="pri" id="capGo" style="margin-top:10px">סיימתי, לחשב מחדש את השבוע</button>
   <label class="srow"><span><b>תאריך כשלא כתוב בהודעה</b><small>מה לשים כשבטקסט שהדבקת אין תאריך</small></span><select data-s="nodue"><option value="1">מחר</option><option value="2">מחרתיים</option><option value="3">בעוד 3 ימים</option><option value="7">בעוד שבוע</option></select></label>
   <label class="srow"><span><b>איך לחלק הודעה למשימות</b><small>משימה לכל תרגיל = יותר וי קטנים</small></span><select data-s="split"><option value="ex">משימה לכל תרגיל</option><option value="page">משימה לכל עמוד</option></select></label>
 </div>
@@ -794,9 +795,8 @@ $('parseB').onclick=()=>{const txt=$('paste').value;PV=parseText(txt);if(!PV.len
 
 // ---- settings & backup ----
 function renderCaps(){$('caps').innerHTML=S.set.cap.map((m,i)=>`<label>${DN[i]}<input type="number" min="0" step="15" inputmode="numeric" data-cap="${i}" value="${m}" aria-label="דקות פנויות ביום ${DN[i]}"></label>`).join('')}
-let capT=0,capK=S.set.cap.join();const capWork=()=>{clearTimeout(capT);if(S.set.cap.join()===capK)return;capK=S.set.cap.join();const P=plan(),n=P.late.length,f=P.days.slice(0,7).reduce((a,d)=>a+d.cap,0);work('מחשב מחדש את השבוע',[['סופר זמן פנוי',f+' דק׳ ב-7 הימים הקרובים'],['משבץ מחדש',heN(openT().length,'משימה אחת','משימות')],['בודק עומס',n?heN(n,'משימה אחת לא נכנסת בזמן','משימות לא נכנסות בזמן'):'הכל נכנס בזמן']])};
-// after a short pause in typing (closing the phone keyboard does not leave the field), or on leaving it
-$('caps').addEventListener('input',()=>{clearTimeout(capT);capT=setTimeout(capWork,1100)});$('caps').addEventListener('change',capWork);
+const capWork=()=>{try{document.activeElement&&document.activeElement.blur()}catch(e){}const P=plan(),n=P.late.length,f=P.days.slice(0,7).reduce((a,d)=>a+d.cap,0);work('מחשב מחדש את השבוע',[['סופר זמן פנוי',f+' דק׳ ב-7 הימים הקרובים'],['משבץ מחדש',heN(openT().length,'משימה אחת','משימות')],['בודק עומס',n?heN(n,'משימה אחת לא נכנסת בזמן','משימות לא נכנסות בזמן'):'הכל נכנס בזמן']])};
+$('capGo').onclick=capWork;
 $('caps').oninput=e=>{const i=e.target.dataset.cap;if(i==null)return;S.set.cap[i]=Math.max(0,+e.target.value||0);S.set.u=now();save();renderWeek();renderNow()};
 $('bkCopy').onclick=async()=>{const txt=JSON.stringify(S);$('bkTxt').value=txt;let ok=false;
   try{if(AND&&AND.copy){AND.copy(txt);ok=true}else{await navigator.clipboard.writeText(txt);ok=true}}catch(e){}

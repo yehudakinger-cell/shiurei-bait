@@ -1,13 +1,13 @@
 {
- "v": "3.20",
- "code": 49,
+ "v": "3.21",
+ "code": 50,
  "shell": 1,
  "notes": [
-  "שינוי זמן פנוי: הכרטיס 'מחשב מחדש את השבוע' מופיע שנייה אחרי שמפסיקים להקליד"
+  "זמן פנוי: כפתור 'סיימתי, לחשב מחדש את השבוע'"
  ],
  "files": {
   "boot.js": "6a49e37e4942f9c9135d94eb4bb7988ce87054799bd28674f57bcc41bf4bb6a9",
-  "index.html": "6eee074df80af371cead6a9e2a9151e87737fbb34f9d2346ca77e9c2ab1fa631",
-  "version.js": "2505ecbe8deb007d165b083b1c26c280693750ca529acacb2b20fc3a243241f2"
+  "index.html": "e4b01cfe5710847e07bf8ab7977e3a42743c70350f5495273fe0d2e810a4bc6a",
+  "version.js": "56320bfd048f864d323f9579c06169bc60adf32ce938850e39528378e484ed7c"
  }
 }
