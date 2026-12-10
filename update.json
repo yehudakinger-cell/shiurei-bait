@@ -1,13 +1,13 @@
 {
- "v": "3.22",
- "code": 51,
+ "v": "3.23",
+ "code": 52,
  "shell": 1,
  "notes": [
-  "כרטיס 'מה האפליקציה עושה' מופיע גם כשהאנימציות כבויות"
+  "תיקון: כרטיס החישוב לא נראה במסך ההגדרות"
  ],
  "files": {
   "boot.js": "6a49e37e4942f9c9135d94eb4bb7988ce87054799bd28674f57bcc41bf4bb6a9",
-  "index.html": "a9f11bdbefa592f9d9c321413c6d0a731cc952db6849457183efbb2322b9a9d5",
-  "version.js": "ec3719f7b58a571600e574ff6a5f5aa0ee31f306c79f437d4b53736127af080f"
+  "index.html": "a6721fff5cd951dd0fb9418aae58934852607a9ffda88f1b72096af07106e085",
+  "version.js": "f07455ce3199ab0e441c3abe188a09d68b0e7a0c6a066671a72418a369838ad9"
  }
 }
