@@ -30,7 +30,7 @@ h2{font-size:20px;margin:28px 0 10px}
 .mark{background:linear-gradient(transparent 55%,var(--hl) 55%);color:inherit;padding:0 2px}
 .step{font-size:17px;margin:8px 0 12px}
 .steps{list-style:none;padding:0;margin:8px 0 12px;max-height:240px;overflow:auto}.steps li{margin:3px 0}.steps button{width:100%;text-align:start;justify-content:flex-start;font-weight:400;min-height:40px}.steps .sd{opacity:.55;text-decoration:line-through}.steps .cur{outline:2px solid var(--hl);font-weight:700}
-#work{position:fixed;inset:0;z-index:70;background:rgba(10,14,30,.35);display:flex;align-items:center;justify-content:center;padding:24px;animation:wkIn .18s ease-out}
+#work{position:fixed;inset:0;z-index:70;pointer-events:none;background:rgba(10,14,30,.35);display:flex;align-items:center;justify-content:center;padding:24px;animation:wkIn .18s ease-out}
 #work[hidden]{display:none!important}#work.out{opacity:0;transition:opacity .18s}
 #work .wk{background:var(--card);color:var(--ink);border-radius:20px;padding:20px 22px;width:min(380px,100%);box-shadow:0 20px 60px rgba(0,0,0,.25)}
 #work .wk>b{display:block;font-size:19px;margin-bottom:12px}#work ol{list-style:none;margin:0;padding:0;display:grid;gap:10px}
@@ -657,12 +657,12 @@ function work(title,steps,cb){const w=$('work'),calm=document.documentElement.cl
   if(!steps.length){cb&&cb();return}
   w.innerHTML='<div class="wk" role="status"><b>'+esc(title)+'</b><ol>'+steps.map(s=>'<li><i class="sp"></i><span>'+esc(s[0])+'</span><em></em></li>').join('')+'</ol><div class="bar"><i></i></div></div>';
   w.hidden=false;w.classList.remove('out');const lis=w.querySelectorAll('li'),bar=w.querySelector('.bar i');let i=0,fin=false,tm=0;
-  const end=()=>{if(fin)return;fin=true;clearTimeout(tm);w.classList.add('out');setTimeout(()=>{w.hidden=true;w.classList.remove('out')},180);cb&&cb()};
+  const end=()=>{if(fin)return;fin=true;clearTimeout(tm);document.removeEventListener('pointerdown',end,true);w.classList.add('out');setTimeout(()=>{w.hidden=true;w.classList.remove('out')},180);cb&&cb()};
   const step=()=>{if(i>0){const li=lis[i-1];li.classList.remove('on');li.classList.add('ok');li.querySelector('em').textContent=steps[i-1][1]||''}
     bar.style.width=Math.round(i/lis.length*100)+'%';if(i>=lis.length){tm=setTimeout(end,450);return}lis[i].classList.add('on');i++;tm=setTimeout(step,i===1?380:430)};
   // animations off (in the app or in the phone's settings): show all results at once, still readable
-  if(calm){lis.forEach((li,k)=>{li.classList.add('ok');li.querySelector('em').textContent=steps[k][1]||''});bar.style.width='100%';tm=setTimeout(end,1800);w.onclick=end;return}
-  tm=setTimeout(step,80);w.onclick=end}
+  if(calm){lis.forEach((li,k)=>{li.classList.add('ok');li.querySelector('em').textContent=steps[k][1]||''});bar.style.width='100%';tm=setTimeout(end,1800);document.addEventListener('pointerdown',end,true);return}
+  tm=setTimeout(step,80);document.addEventListener('pointerdown',end,true)}
 const heN=(n,one,many)=>n===1?one:n+' '+many;
 // where the plan put these tasks, and what does not fit
 function planSteps(ids){const P=plan(),set=new Set(ids);let lastI=-1,mins=0;P.days.forEach((d,i)=>d.items.forEach(q=>{if(set.has(q.t.id)){lastI=Math.max(lastI,i);mins+=q.m}}));

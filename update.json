@@ -1,13 +1,13 @@
 {
- "v": "3.23",
- "code": 52,
+ "v": "3.24",
+ "code": 53,
  "shell": 1,
  "notes": [
-  "תיקון: כרטיס החישוב לא נראה במסך ההגדרות"
+  "הכרטיס לא חוסם יותר כפתורים: 'חזרה למשימות' עובד גם כשהוא פתוח"
  ],
  "files": {
   "boot.js": "6a49e37e4942f9c9135d94eb4bb7988ce87054799bd28674f57bcc41bf4bb6a9",
-  "index.html": "a6721fff5cd951dd0fb9418aae58934852607a9ffda88f1b72096af07106e085",
-  "version.js": "f07455ce3199ab0e441c3abe188a09d68b0e7a0c6a066671a72418a369838ad9"
+  "index.html": "5c6ef2426e162585dba6772a861862b07c17da365e8188cfdee2c592f15ddc96",
+  "version.js": "d244185714e8a2eeaf5301e80b211f76f12980621f26562ef34fd07cd52cfb38"
  }
 }
