@@ -187,6 +187,9 @@ button{display:inline-flex;align-items:center;justify-content:center;gap:6px}h2:
   <label class="srow"><span><b>רטט בסוף הזמן</b></span><input type="checkbox" class="sw" data-s="vib"></label>
 </div>
 
+<h2><i data-ic="timer"></i> גוגל שיטס</h2>
+<div class="card"><label class="lab" for="shTokIn">טוקן לגוגל שיטס</label><div class="row"><input type="password" id="shTokIn" autocomplete="off" placeholder="אותו טוקן כמו ב-Code.gs"><button id="shTokB">שמירה</button></div></div>
+
 <h2><i data-ic="timer"></i> נעילה בזמן משימה</h2>
 <div class="card" id="lockCard">
   <label class="srow"><span><b>לנעול את הטלפון בזמן ריכוז</b><small>רק השעון ואפליקציות שבחרת. בהפסקה ואחרי "סיימתי" הטלפון חופשי. שיחות תמיד אפשריות</small></span><input type="checkbox" class="sw" data-s="lock"></label>
@@ -262,6 +265,22 @@ button{display:inline-flex;align-items:center;justify-content:center;gap:6px}h2:
 <script>
 {
 //#LOGIC
+// Google Sheets sync (used only when window.claude is missing, e.g. inside the APK). Fill both from the Apps Script deployment.
+const SHEETS_URL='https://script.google.com/macros/s/AKfycbwobk7quiQ5m2skWNx5waTWh6s6OPGcd4Xst81Ig6JtGOg6C2d82nW5-Z6UBcL9-bet/exec';   // https://script.google.com/macros/s/.../exec
+// the token is typed in settings and kept in its own localStorage key (not in hw2), so it never syncs or reaches the sheet
+const shTok=()=>{try{return localStorage.getItem('hwSheetsTok')||''}catch(e){return ''}};
+let shOk=false,shBusy=false,shT=0;
+// pull once at start and merge; only after a good pull do saves go up, so newer data in the sheet is never overwritten
+async function shPull(){if(!SHEETS_URL||shOk||shBusy)return;const tk=shTok();if(!tk){$('sync').textContent='גוגל שיטס לא מוגדר, נשמר במכשיר';return}shBusy=true;$('sync').textContent='מתחבר לגוגל שיטס…';
+  try{const r=await fetch(SHEETS_URL+'?token='+encodeURIComponent(tk),{redirect:'follow'});const j=await r.json();if(!j||!j.ok)throw 0;
+    if(j.state&&Array.isArray(j.state.tasks)){const m=merge(S,norm(j.state)),ch=JSON.stringify(m)!==JSON.stringify(S);S=m;try{localStorage.setItem('hw2',JSON.stringify(S))}catch(e){}
+      if(ch){applySet();rerender();if(!$('setV').hidden)renderSet()}}
+    shOk=true;$('sync').textContent='מסונכרן עם גוגל שיטס';shPush()}
+  catch(e){$('sync').textContent='אין חיבור לגוגל שיטס, נשמר במכשיר'}finally{shBusy=false}}
+// text/plain avoids the CORS preflight; Apps Script answers POST with a redirect that fetch follows
+function shPush(){if(!shOk)return;clearTimeout(shT);shT=setTimeout(()=>{const tk=shTok();if(!tk){shOk=false;$('sync').textContent='גוגל שיטס לא מוגדר, נשמר במכשיר';return}$('sync').textContent='שומר…';
+  fetch(SHEETS_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:tk,state:S}),redirect:'follow'})
+    .then(r=>r.json()).then(j=>{if(!j||!j.ok)throw 0;$('sync').textContent='נשמר בגוגל שיטס'}).catch(()=>{$('sync').textContent='שמירה לשיטס נכשלה, נשמר במכשיר'})},3000)}
 const pad=n=>String(n).padStart(2,'0');
 const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const parse=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
@@ -533,7 +552,7 @@ try{const l=localStorage.getItem('hw2');if(l)S=norm(JSON.parse(l))}catch(e){}
 
 function save(){
   try{localStorage.setItem('hw2',JSON.stringify(S))}catch(e){}
-  schedule();
+  schedule();shPush();
   if(!docRef)return;
   if(saving){pending=true;return}
   saving=true;$('sync').textContent='שומר…';
@@ -829,6 +848,7 @@ function applySet(){const s=S.set,h=document.documentElement;WORK=(+s.work||25)*
   if(s.theme==='auto')delete h.dataset.theme;else h.dataset.theme=s.theme;
   document.body.style.zoom=+s.font||1;h.classList.toggle('noanim',!s.anim);
   h.classList.remove('tap-off','tap-light','tap-strong');h.classList.add('tap-'+(s.tap||'light'))}
+$('shTokB').onclick=()=>{const v=$('shTokIn').value.trim();try{v?localStorage.setItem('hwSheetsTok',v):localStorage.removeItem('hwSheetsTok')}catch(e){}$('shTokIn').value='';toast(v?'הטוקן נשמר':'הטוקן נמחק');shOk=false;shPull()};
 function renderSet(){updStatus();renderLock();document.querySelectorAll('[data-s]').forEach(el=>{const v=S.set[el.dataset.s];if(el.type==='checkbox')el.checked=!!v;else el.value=String(v)});renderCaps()}
 $('setV').onchange=e=>{const el=e.target,k=el.dataset.s;if(!k)return;let v=el.type==='checkbox'?el.checked:el.value;if(['work','brk','nodue','font'].includes(k))v=+v;
   S.set[k]=v;S.set.u=now();applySet();save();rerender();toast('נשמר')};
@@ -886,7 +906,7 @@ setTimeout(whatsNew,1200);
 
 // ---- cloud sync (claude.ai only) ----
 (async()=>{try{
-  if(!window.claude)return;
+  if(!window.claude){shPull();document.addEventListener('visibilitychange',()=>{if(!document.hidden)shPull()});window.addEventListener('online',shPull);return}
   const [d,u]=await Promise.all([claude.use('db'),claude.use('user')]);
   if(!d||!u)return;db=d;const uid=await u.id();if(!uid)return;
   docRef=db.doc('data/users/'+uid+'/hw');
