@@ -558,8 +558,8 @@ function fsAdd(i,k){const f=S.set.fst=S.set.fst||{},d=today();f[d]=f[d]||[0,0];f
 function renderFstat(){const f=S.set.fst||{},d=today();let wn=0,wx=0;for(let i=0;i<7;i++){const x=f[addD(d,-i)];if(x){wn+=x[0];wx+=x[1]}}const td=f[d]||[0,0];
   $('fstat').textContent=wn||td[0]?'מיקוד היום: '+td[0]+' סבבים ('+td[0]*(+S.set.work||25)+' דק׳)'+(td[1]?', '+td[1]+' ניסיונות לצאת':'')+'. ב-7 ימים: '+wn+' סבבים'+(wx?', '+wx+' ניסיונות לצאת':'')+'.':''}
 // auto cycle: work and break follow each other by themselves until the task is done (cycle start T.c0)
-function tmSync(){const T=S.timer;if(!T||!T.auto)return;const el=Math.max(0,(now()-T.c0)/1000),cyc=WORK+BREAK,r=el%cyc,mode=r<WORK?'work':'break';
-  T.n=Math.floor(el/cyc);{const c=T.n+(mode==='break'?1:0);if(c>(T.cr||0)){fsAdd(0,c-(T.cr||0));T.cr=c}}T.run=true;T.acc=0;T.start=now()-(mode==='work'?r:r-WORK)*1000;if(T.mode!==mode){T.mode=mode;beep();save()}}
+function tmSync(){const T=S.timer;if(!T||!T.auto)return;const el=Math.max(0,((T.paused||now())-T.c0)/1000),cyc=WORK+BREAK,r=el%cyc,mode=r<WORK?'work':'break';
+  T.n=Math.floor(el/cyc);{const c=T.n+(mode==='break'?1:0);if(c>(T.cr||0)){fsAdd(0,c-(T.cr||0));T.cr=c}}if(T.paused){T.run=false;T.acc=mode==='work'?r:r-WORK}else{T.run=true;T.acc=0;T.start=now()-(mode==='work'?r:r-WORK)*1000}if(T.mode!==mode){T.mode=mode;beep();save()}}
 function tmStop(){const T=S.timer;if(!T)return;if(T.auto){tmSync();const t=S.tasks.find(x=>x.id===T.id);if(t){t.spent=(t.spent||0)+T.n*WORK+(T.mode==='work'?tmEl():WORK);touch(t)}tmSet(null);return}if(T.mode==='work'){const t=S.tasks.find(x=>x.id===T.id);if(t){t.spent=(t.spent||0)+Math.min(tmEl(),2*WORK);touch(t)}}tmSet(null)}
 function beep(){if(S.set.sound)try{const a=new (window.AudioContext||window.webkitAudioContext)();[0,.35,.7].forEach(s=>{const o=a.createOscillator(),g=a.createGain();o.frequency.value=880;o.connect(g);g.connect(a.destination);g.gain.setValueAtTime(.2,a.currentTime+s);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+s+.3);o.start(a.currentTime+s);o.stop(a.currentTime+s+.3)})}catch(e){}
   if(S.set.vib){try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}try{AND&&AND.vibrate&&AND.vibrate()}catch(e){}}}
@@ -613,27 +613,28 @@ let fKey='',lockK='';
 function renderFocus(){const f=$('focus'),T=S.timer,t=T&&T.auto&&S.tasks.find(x=>x.id===T.id&&!x.done);
   if(!t){if(!f.hidden){f.hidden=true;fKey='';document.documentElement.classList.remove('focusing');renderFstat()}lockSync();return}
   tmSync();const brk=T.mode==='break',len=brk?BREAK:WORK,C=2*Math.PI*120,nextSub=t.subs.find(x=>!x.d);
-  const k=T.id+T.mode+(nextSub?t.subs.indexOf(nextSub):-1);
+  const k=T.id+T.mode+(nextSub?t.subs.indexOf(nextSub):-1)+(T.paused?'p':'');
   if(f.hidden||k!==fKey){fKey=k;f.hidden=false;document.documentElement.classList.add('focusing');f.className=brk?'brk':'';
-    f.innerHTML='<div class="fl">'+(brk?'הפסקה · הטלפון פתוח':'מיקוד · '+esc(t.subj||'כללי'))+'</div><div class="ft">'+esc(t.title)+'</div>'+
+    f.innerHTML='<div class="fl">'+(T.paused?'עצרת · הטלפון פתוח עד שממשיכים':brk?'הפסקה · הטלפון פתוח':'מיקוד · '+esc(t.subj||'כללי'))+'</div><div class="ft">'+esc(t.title)+'</div>'+
       '<div class="fr"><svg viewBox="0 0 260 260"><circle cx="130" cy="130" r="120" fill="none" stroke="var(--line)" stroke-width="14"/><circle id="fArc" cx="130" cy="130" r="120" fill="none" stroke="'+(brk?'var(--ok)':'var(--hl)')+'" stroke-width="14" stroke-linecap="round" stroke-dasharray="'+C+'"/></svg><div id="fV" class="fv"></div></div>'+
       '<div class="fl" id="fN"></div>'+
       (!brk&&nextSub?'<div class="fs">עכשיו: <b>'+esc(nextSub.t)+'</b></div><button id="fSub">סיימתי את השלב</button>':'')+
-      '<button class="pri" id="fDone">'+ic('check')+' סיימתי את המשימה</button><button class="fx" id="fEsc">יציאה בלי לסיים: להחזיק 3 שניות</button>';
+      '<button id="fPause">'+(T.paused?ic('play')+' להמשיך':'עצירה לרגע')+'</button><button class="pri" id="fDone">'+ic('check')+' סיימתי את המשימה</button><button class="fx" id="fEsc">יציאה בלי לסיים: להחזיק 3 שניות</button>';
     $('fDone').onclick=()=>{burst($('fDone'));done(t.id)};
+    $('fPause').onclick=()=>{if(T.paused){T.c0+=now()-T.paused;delete T.paused}else{tmSync();T.paused=now()}tmSet(T);save();fKey='';renderNow()};
     if($('fSub'))$('fSub').onclick=()=>{const prev=JSON.stringify(S),ps=t.subs.map(x=>x.d);nextSub.d=true;touch(t);if(t.subs.every(x=>x.d)){done(t.id,prev,ps);return}save();rerender()};
     let hold=null;const e=$('fEsc'),stop=()=>{clearTimeout(hold);hold=null;e.textContent='יציאה בלי לסיים: להחזיק 3 שניות'};
     e.onpointerdown=()=>{e.textContent='ממשיכים להחזיק…';hold=setTimeout(()=>{hold=null;tmStop();save();ensureTick();rerender()},3000)};
     e.onpointerup=e.onpointerleave=e.onpointercancel=stop;e.oncontextmenu=x=>x.preventDefault()}
   const el=tmEl(),left=len-el;$('fV').textContent=fmt(left);$('fArc').setAttribute('stroke-dashoffset',C*(1-Math.min(1,el/len)));
-  $('fN').textContent=(brk?'אחר כך '+(+S.set.work||25)+' דקות מיקוד':'אחר כך '+(+S.set.brk||5)+' דקות הפסקה')+' · סבב '+(T.n+1)+' · היום '+((S.set.fst||{})[today()]||[0])[0]+' סבבים';
+  $('fN').textContent=T.paused?'הזמן עומד. ממשיכים מאותה נקודה':(brk?'אחר כך '+(+S.set.work||25)+' דקות מיקוד':'אחר כך '+(+S.set.brk||5)+' דקות הפסקה')+' · סבב '+(T.n+1)+' · היום '+((S.set.fst||{})[today()]||[0])[0]+' סבבים';
   lockSync()}
 // the phone lock follows the cycle by itself (FocusService), so breaks free the phone even while this page sleeps
 let wl=null,fxK='';
 function keepOn(on){if(AND&&AND.keepOn){try{AND.keepOn(on)}catch(e){}return}
   try{if(on&&!wl&&navigator.wakeLock)navigator.wakeLock.request('screen').then(x=>{wl=x;x.onrelease=()=>{wl=null}}).catch(()=>{});if(!on&&wl){wl.release();wl=null}}catch(e){}}
 // a notification at every switch between focus and break, set ahead so it rings while the app sleeps
-function phaseSync(){const T=S.timer,on=!!T&&!!T.auto&&!$('focus').hidden,k=on?[T.c0,WORK,BREAK].join('|'):'off';
+function phaseSync(){const T=S.timer,on=!!T&&!!T.auto&&!T.paused&&!$('focus').hidden,k=on?[T.c0,WORK,BREAK].join('|'):'off';
   if(on&&wl===null&&!(AND&&AND.keepOn)&&!document.hidden)keepOn(true);if(k===fxK)return;fxK=k;keepOn(on);if(!AND||!AND.schedule)return;
   for(let i=0;i<12;i++)try{AND.cancel('focus'+i)}catch(e){}
   if(!on)return;const t=S.tasks.find(x=>x.id===T.id);let a=T.c0;const n0=now();let i=0;
@@ -641,7 +642,7 @@ function phaseSync(){const T=S.timer,on=!!T&&!!T.auto&&!$('focus').hidden,k=on?[
     if(we>n0)try{AND.schedule('focus'+(i++),we,'הפסקה! '+(+S.set.brk||5)+' דקות','הטלפון פתוח עד סוף ההפסקה')}catch(e){}
     if(be>n0&&i<12)try{AND.schedule('focus'+(i++),be,'חוזרים לריכוז','ממשיכים: '+(t?t.title:''))}catch(e){}
     a=be}}
-function lockSync(){phaseSync();if(!AND||!AND.lockOn)return;const T=S.timer,on=S.set.lock!==false&&!!T&&!!T.auto&&!$('focus').hidden,al=(S.set.allow||[]).join(',');
+function lockSync(){phaseSync();if(!AND||!AND.lockOn)return;const T=S.timer,on=S.set.lock!==false&&!!T&&!!T.auto&&!T.paused&&!$('focus').hidden,al=(S.set.allow||[]).join(',');
   const k=on?[T.c0,WORK,BREAK,al].join('|'):'off';if(k===lockK)return;lockK=k;try{on?AND.lockOn(T.c0,WORK*1000,BREAK*1000,al):AND.lockOff()}catch(e){}}
 function renderLock(){const c=$('lockSt');if(!AND||!AND.lockReady){c.innerHTML='<div class="lab">הנעילה עובדת רק באפליקציה בטלפון. כאן מופיע רק מסך השעון.</div>';return}
   let apps=[];try{apps=JSON.parse(AND.apps())}catch(e){}apps.sort((a,b)=>a[1].localeCompare(b[1],'he'));const al=new Set(S.set.allow||[]);
@@ -659,9 +660,9 @@ function work(title,steps,cb){const w=$('work'),calm=document.documentElement.cl
   w.hidden=false;w.classList.remove('out');const lis=w.querySelectorAll('li'),bar=w.querySelector('.bar i');let i=0,fin=false,tm=0;
   const end=()=>{if(fin)return;fin=true;clearTimeout(tm);document.removeEventListener('pointerdown',end,true);w.classList.add('out');setTimeout(()=>{w.hidden=true;w.classList.remove('out')},180);cb&&cb()};
   const step=()=>{if(i>0){const li=lis[i-1];li.classList.remove('on');li.classList.add('ok');li.querySelector('em').textContent=steps[i-1][1]||''}
-    bar.style.width=Math.round(i/lis.length*100)+'%';if(i>=lis.length){tm=setTimeout(end,450);return}lis[i].classList.add('on');i++;tm=setTimeout(step,i===1?380:430)};
+    bar.style.width=Math.round(i/lis.length*100)+'%';if(i>=lis.length){tm=setTimeout(end,1100);return}lis[i].classList.add('on');i++;tm=setTimeout(step,i===1?800:950)};
   // animations off (in the app or in the phone's settings): show all results at once, still readable
-  if(calm){lis.forEach((li,k)=>{li.classList.add('ok');li.querySelector('em').textContent=steps[k][1]||''});bar.style.width='100%';tm=setTimeout(end,1800);document.addEventListener('pointerdown',end,true);return}
+  if(calm){lis.forEach((li,k)=>{li.classList.add('ok');li.querySelector('em').textContent=steps[k][1]||''});bar.style.width='100%';tm=setTimeout(end,3000);document.addEventListener('pointerdown',end,true);return}
   tm=setTimeout(step,80);document.addEventListener('pointerdown',end,true)}
 const heN=(n,one,many)=>n===1?one:n+' '+many;
 // where the plan put these tasks, and what does not fit
