@@ -1,13 +1,13 @@
 {
- "v": "3.30",
- "code": 59,
+ "v": "3.31",
+ "code": 60,
  "shell": 1,
  "notes": [
-  "היררכיה ויזואלית גם במסך המיקוד ובחלון העריכה"
+  "מרקר קריא במצב כהה"
  ],
  "files": {
   "boot.js": "6a49e37e4942f9c9135d94eb4bb7988ce87054799bd28674f57bcc41bf4bb6a9",
-  "index.html": "c4e10cd3a7906cc641c1401298c1b631987b2ad7aae807c96df6cc2168e74a15",
-  "version.js": "7665a444f39aaf067e67e79f13fe466f982a30490e95cabeb94d450f50abc4c8"
+  "index.html": "bb25c553e4263c67fe7b28a2b0e43cbd1f18379844d6bf0c674e95dfbebcb18b",
+  "version.js": "38afef29b059c330649c7b256e45324a43a41f489452ba4c1f6e4fcb80cb108c"
  }
 }

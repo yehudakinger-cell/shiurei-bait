@@ -1,2 +1,2 @@
 // written by tools/stamp.js
-window.APP_VER = {"v":"3.30","code":59,"notes":["היררכיה ויזואלית גם במסך המיקוד ובחלון העריכה"]};
+window.APP_VER = {"v":"3.31","code":60,"notes":["מרקר קריא במצב כהה"]};
