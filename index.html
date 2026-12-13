@@ -166,6 +166,7 @@ button:not(.pri):not(.chk){font-weight:500}
 .hint,.stat,.meta{line-height:1.45}
 :root{--hlMark:light-dark(#ffe14d,rgba(255,225,77,.32))}.mark{background:linear-gradient(transparent 58%,var(--hlMark) 58%)}
 #focus .fs{font-size:15px;font-weight:400;color:var(--mut)}#focus .ft{font-size:26px}#focus .fl{font-size:14px}
+.setTop{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0;margin-top:0!important}
 </style>
 </head>
 <body>
@@ -196,7 +197,7 @@ button:not(.pri):not(.chk){font-weight:500}
 
 </div>
 <div id="setV" hidden>
-<div class="row" style="margin:8px 0 4px"><button id="setX"><i data-ic="back"></i> חזרה למשימות</button></div>
+<div class="row setTop" style="margin:8px 0 4px"><button id="setX"><i data-ic="back"></i> חזרה למשימות</button></div>
 
 <h2><i data-ic="plan"></i> זמן פנוי ותכנון</h2>
 <div class="card">
@@ -1004,7 +1005,7 @@ function showSet(on){const from=$(on?'mainV':'setV'),to=$(on?'setV':'mainV');if(
   a.onfinish=()=>{pgBusy=null;from.classList.remove('pg-move');swap();to.classList.add('pg-move');to.animate([{opacity:0,transform:'translate3d('+(-dir*40)+'px,0,0)'},{opacity:1,transform:'none'}],{duration:300,easing:ease}).onfinish=()=>to.classList.remove('pg-move')};
   a.oncancel=()=>{from.classList.remove('pg-move');$('setB').hidden=!$('mainV').hidden}}
 $('setB').onclick=()=>{history.pushState({set:1},'');showSet(true)};
-$('setX').onclick=()=>{if($('setV').hidden)return;if(history.state&&history.state.set)history.back();else showSet(false)};
+$('setX').onclick=()=>{if($('setV').hidden)return;if(history.state&&history.state.set)history.replaceState(null,'');showSet(false)};
 window.addEventListener('popstate',()=>showSet(!!(history.state&&history.state.set)));
 let wipeArm=0;$('wipe').onclick=()=>{if(Date.now()-wipeArm>4000){wipeArm=Date.now();$('wipe').textContent='בטוח? לחיצה נוספת מוחקת הכל';setTimeout(()=>{$('wipe').textContent='למחוק את כל הנתונים'},4000);return}
   const prev=JSON.stringify(S);for(const x of S.tasks)S.del[x.id]=now();S.tasks=[];S.refl=[];S.log=[];S.timer=null;save();ensureTick();rerender();$('wipe').textContent='למחוק את כל הנתונים';toast('כל המשימות נמחקו',prev)};

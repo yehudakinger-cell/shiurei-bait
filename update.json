@@ -1,13 +1,13 @@
 {
- "v": "3.31",
- "code": 60,
+ "v": "3.32",
+ "code": 61,
  "shell": 1,
  "notes": [
-  "מרקר קריא במצב כהה"
+  "כפתור 'חזרה למשימות' בהגדרות תמיד עובד ונשאר למעלה"
  ],
  "files": {
   "boot.js": "6a49e37e4942f9c9135d94eb4bb7988ce87054799bd28674f57bcc41bf4bb6a9",
-  "index.html": "bb25c553e4263c67fe7b28a2b0e43cbd1f18379844d6bf0c674e95dfbebcb18b",
-  "version.js": "38afef29b059c330649c7b256e45324a43a41f489452ba4c1f6e4fcb80cb108c"
+  "index.html": "8a96bf42ecc61106b6b31990d6e976b2009f43c2fa21b9e38e89515a5a2fe864",
+  "version.js": "9926a16a151c1af3c6509ed201ce47bb330130a8723c1f459ded744cd0333ca2"
  }
 }
