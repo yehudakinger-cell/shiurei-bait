@@ -146,6 +146,24 @@ button{display:inline-flex;align-items:center;justify-content:center;gap:6px}h2:
 .park{width:min(420px,100%)}.park summary{justify-content:center;color:var(--mut);font-weight:500;font-size:14px}.park .row{flex-wrap:nowrap}.park input{flex:1}.park button{min-width:0!important}
 .wd.td>b{background:linear-gradient(transparent 60%,var(--hl) 60%)}li.grp{cursor:pointer}
 .pg-move{will-change:transform,opacity;backface-visibility:hidden}
+
+/* היררכיה ויזואלית: 3 רמות בלבד. רמה 1 = מה עושים עכשיו (גדול, כבד, מרקר). רמה 2 = כותרות אזורים ושמות משימות. רמה 3 = מטא, עזרה, פעולות משניות (קטן, עמום). */
+h1{font-size:36px;letter-spacing:-.01em}
+.sub{font-size:14px}
+h2{font-size:22px;font-weight:800;margin:36px 0 12px;letter-spacing:-.005em}
+.card h2,details h2{font-size:17px;margin:20px 0 8px}
+details.card>summary{font-size:18px}
+.now{border:2px solid var(--hl);box-shadow:0 6px 24px rgba(18,32,74,.08)}
+.now .t{font-size:30px}
+.lab{font-size:13px}
+.now>div>.lab:first-child{font-weight:700;letter-spacing:.02em}
+li.it .nm{font-weight:600;font-size:17px;line-height:1.35}
+li.it .meta{margin-top:2px}
+.grp{font-size:13px;color:var(--ink);opacity:.75;padding:20px 0 6px;border-bottom:1px solid var(--line)}
+.grp.late{opacity:1}
+button:not(.pri):not(.chk){font-weight:500}
+.now .row .pri,#focus button.pri{box-shadow:0 3px 0 rgba(18,32,74,.18)}
+.hint,.stat,.meta{line-height:1.45}
 </style>
 </head>
 <body>
@@ -952,7 +970,7 @@ function renderWR(){const el=$('wr'),w=parse(today()).getDay();
   let rw=0;for(let i=0;i<7;i++){const x=(S.set.fst||{})[addD(start,i)];if(x)rw+=x[0]}const lastD=[...S.refl].reverse().find(r=>r.a2&&r.wk<start);
   const min=Math.round(D.reduce((a,t)=>a+(t.spent||0),0)/60),late=D.filter(t=>t.doneOn>t.due).length,T5=D.filter(t=>(t.spent||0)>=300&&!t.rev),pe=T5.reduce((a,t)=>a+t.est,0),pa=Math.round(T5.reduce((a,t)=>a+t.spent,0)/60);
   el.style.display='';
-  el.innerHTML=`<div class="lab">סיכום שבוע · 3 דקות</div><div class="t" style="font-size:22px;font-weight:800;margin:4px 0">השבוע סיימת ${D.length} משימות${min?`, ${min} דקות עם טיימר`:''}${late?`, ${late} באיחור`:''}.</div>${T5.length>=2?`<div class="lab" style="margin-bottom:8px">במשימות עם טיימר הערכת ${pe} דק׳ ובפועל לקח ${pa}. ${pa>pe*1.2?'כדאי להעריך קצת יותר בשבוע הבא.':pa<pe*.8?'עבדת מהר מההערכה.':'ההערכות שלך מדויקות.'}</div>`:''}
+  el.innerHTML=`<div class="lab">סיכום שבוע · 3 דקות</div><div class="t" style="font-size:18px;font-weight:700;margin:4px 0">השבוע סיימת ${D.length} משימות${min?`, ${min} דקות עם טיימר`:''}${late?`, ${late} באיחור`:''}.</div>${T5.length>=2?`<div class="lab" style="margin-bottom:8px">במשימות עם טיימר הערכת ${pe} דק׳ ובפועל לקח ${pa}. ${pa>pe*1.2?'כדאי להעריך קצת יותר בשבוע הבא.':pa<pe*.8?'עבדת מהר מההערכה.':'ההערכות שלך מדויקות.'}</div>`:''}
   ${subTxt||rw?`<div class="lab" style="margin-bottom:8px">${subTxt?'זמן לפי מקצוע: '+esc(subTxt)+'. ':''}${rw?'סבבי ריכוז: '+rw+'.':''}</div>`:''}${lastD?`<div class="lab" style="margin-bottom:8px">בשבוע שעבר החלטת: <b>${esc(lastD.a2)}</b>. איך הלך?</div>`:''}
   <label class="lab">מה עבד לי השבוע?<textarea id="w1" rows="2"></textarea></label>
   <label class="lab">דבר אחד שאשנה בשבוע הבא<textarea id="w2" rows="2"></textarea></label>
