@@ -1,13 +1,13 @@
 {
- "v": "3.34",
- "code": 63,
+ "v": "3.35",
+ "code": 64,
  "shell": 1,
  "notes": [
-  "שאלות חזרה למבחן: משימה אחת עם השאלות, בלי משימת מבחן נוספת"
+  "שאלות חזרה: כל שאלה משימת חזרה נפרדת, בלי משימת מבחן"
  ],
  "files": {
   "boot.js": "6a49e37e4942f9c9135d94eb4bb7988ce87054799bd28674f57bcc41bf4bb6a9",
-  "index.html": "7f6c473c6a87deeb4362a5c973b3535a39107aa7878af28961b90453b5cbd9be",
-  "version.js": "3bf1ffd1c957c3e193bdcbe5491c3d3a2247561415e4127e7bcbde2692aca674"
+  "index.html": "8c059fbdec3ff78d980300651f1ef7ec8154dcdedcac440d64f1ac650f0e34a1",
+  "version.js": "b4c9fb8cc1aaadf051f7123ca8c9d97f3453aee9a0680577210ed4868904fa18"
  }
 }

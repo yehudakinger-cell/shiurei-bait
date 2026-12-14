@@ -476,12 +476,12 @@ function normText(txt){
     if(c.length>1&&c.every(x=>/^(?:מקצוע|משימה|משימות|תאריך|עד|הגשה|מועד|הערות|subject|task|due|date|notes)$/i.test(x)))return '';
     return c.join(' ')}).join('\n')}
 function parseText(txt){txt=normText(txt);
-  // review questions for an exam ("שאלות חזרה למבחן" + numbered list): one task with the questions inside, the exam date is only its deadline
+  // review questions for an exam ("שאלות חזרה למבחן" + numbered list): each question is its own review task, the exam date is only its deadline
   {const ls=txt.replace(/\r/g,'').split('\n').map(l=>l.trim()).filter(Boolean),LI=/^(?:\d+[.)]|[-*–·•])\s*/,EX=/מבחן|בוחן|בגרות|מתכונת/;
    const it=ls.filter(l=>LI.test(l)).map(l=>l.replace(LI,'').trim()).filter(Boolean),rest=ls.filter(l=>!LI.test(l)),ex=rest.filter(l=>EX.test(l));
    if(it.length>=2&&ex.length&&rest.every(l=>EX.test(l)||(l.split(/\s+/).length<=4&&!/\d/.test(l)))&&!rest.some(l=>/^(?:החומר|חומר|נושאים)\s*:/.test(l))&&!it.some(l=>/(?:עמ|עמוד|דף|פרק)\S*\s*\d/.test(l))){
     let d=null;for(const l of ex){const[x]=findDate(l);if(x){d=x;break}}const subj=findSubj(txt)||'';
-    return [{title:'שאלות חזרה למבחן'+(subj?' ב'+subj:''),subs:it.map(q=>({t:q,d:false})),subj,due:d||defDue(),noDate:!d,kind:'hw',est:Math.max(20,it.length*10),first:'לענות על השאלה הראשונה בלי להסתכל בחומר',where:'',start:''}]}}
+    return it.map(q=>({title:'חזרה למבחן: '+q,subs:[],subj,due:d||defDue(),noDate:!d,kind:'hw',est:10,first:'לענות מהזיכרון, ורק אחר כך לבדוק בחומר',where:'',start:''}))}}
   let gd=null,test=false,time='';
   const keep=txt.replace(/\r/g,'').split('\n').filter(l=>{const s=l.trim();
     if(/^(?:הכנה|חזרה|לימוד) ל(?:מבחן|בוחן|בגרות)\s*[:.]?$/.test(s)){test=true;return false}
