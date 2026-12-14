@@ -1,13 +1,13 @@
 {
- "v": "3.33",
- "code": 62,
+ "v": "3.34",
+ "code": 63,
  "shell": 1,
  "notes": [
-  "משימות שפג זמנן עוברות לאזור נפרד: להחזיר להיום, למחר או למחוק"
+  "שאלות חזרה למבחן: משימה אחת עם השאלות, בלי משימת מבחן נוספת"
  ],
  "files": {
   "boot.js": "6a49e37e4942f9c9135d94eb4bb7988ce87054799bd28674f57bcc41bf4bb6a9",
-  "index.html": "1ab53de79b0574634db060b5317d0c0a536fa92dbced0d83cdd76196f80cd5a9",
-  "version.js": "d201c2dcc1341f11e6136de19a3e0fcf23936cff896bde9d6794c4390f698463"
+  "index.html": "7f6c473c6a87deeb4362a5c973b3535a39107aa7878af28961b90453b5cbd9be",
+  "version.js": "3bf1ffd1c957c3e193bdcbe5491c3d3a2247561415e4127e7bcbde2692aca674"
  }
 }
