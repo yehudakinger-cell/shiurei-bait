@@ -167,6 +167,7 @@ button:not(.pri):not(.chk){font-weight:500}
 :root{--hlMark:light-dark(#ffe14d,rgba(255,225,77,.32))}.mark{background:linear-gradient(transparent 58%,var(--hlMark) 58%)}
 #focus .fs{font-size:15px;font-weight:400;color:var(--mut)}#focus .ft{font-size:26px}#focus .fl{font-size:14px}
 .setTop{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0;margin-top:0!important}
+li.lt{display:grid;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}li.lt .nm{font-weight:600}li.lt .row button{min-height:40px;font-size:15px;flex:1}
 </style>
 </head>
 <body>
@@ -188,6 +189,7 @@ button:not(.pri):not(.chk){font-weight:500}
 </details>
 <h2>מה יש לי</h2>
 <div class="card"><div class="chips" id="flt"></div><ul id="list"></ul><div class="stat" id="acc"></div><button id="cpList" style="margin-top:10px;min-height:40px;font-size:15px">העתקת הרשימה כטקסט</button></div>
+<details class="card" id="lateBox"><summary><span class="ic">⏰</span><span id="lateSum">פג זמנן</span></summary><p class="hint" style="margin:0 0 8px">משימות שהתאריך שלהן עבר. הן לא מופיעות ברשימה ובתוכנית עד שתחזיר אותן.</p><ul id="llist"></ul><div class="row" style="margin-top:10px"><button id="lateAll" style="min-height:40px;font-size:15px">להחזיר את כולן להיום</button><button id="lateDel" class="bad" style="min-height:40px;font-size:15px">למחוק את כולן</button></div></details>
 <details class="card" id="doneBox"><summary><span class="ic" data-ic="done"></span><span id="doneSum">בוצעו</span></summary><ul id="dlist"></ul></details>
 
 <h2>התוכנית לשבוע</h2>
@@ -375,7 +377,9 @@ const real=t=>{const u=units(t),q=u&&perQ(t);if(q)return Math.max(2,Math.round(q
 function estWhy(t){const u=units(t),q=u&&perQ(t);return q?'לפי הממוצע שלך '+q.w+': '+(Math.round(q.m*10)/10)+' דק׳ לשאלה':''}
 const frac=t=>t.subs.length?t.subs.filter(x=>x.d).length/t.subs.length:0;
 const remain=t=>Math.max(5,Math.round(real(t)*(1-frac(t))-(t.subs.length?0:(t.spent||0)/60)));
-const openT=()=>S.tasks.filter(t=>!t.done).sort((a,b)=>a.due.localeCompare(b.due)||a.id-b.id);
+const isLate=t=>!t.done&&dayDiff(t.due)<0;
+const lateT=()=>S.tasks.filter(isLate).sort((a,b)=>b.due.localeCompare(a.due)||a.id-b.id);
+const openT=()=>S.tasks.filter(t=>!t.done&&!isLate(t)).sort((a,b)=>a.due.localeCompare(b.due)||a.id-b.id);
 
 // earliest-deadline-first plan over the next 14 days within free minutes per weekday
 let planK='',planV=null;
@@ -845,9 +849,11 @@ function renderList(){
   const all=openT(),sj=[...new Set(all.map(x=>x.subj||'כללי'))];if(flt&&!sj.includes(flt))flt='';
   $('flt').innerHTML=sj.length>1?['',...sj].map(s=>'<button data-f="'+esc(s)+'" class="'+(s===flt?'on':'')+'">'+(s?esc(s):'הכל')+'</button>').join(''):'';
   const O=flt?all.filter(x=>(x.subj||'כללי')===flt):all,D=S.tasks.filter(t=>t.done).sort((a,b)=>b.doneOn.localeCompare(a.doneOn));
-  const G=[['באיחור',x=>dayDiff(x.due)<0],['להיום',x=>dayDiff(x.due)===0],['למחר',x=>dayDiff(x.due)===1],['השבוע',x=>dayDiff(x.due)>1&&dayDiff(x.due)<=7],['אחר כך',x=>dayDiff(x.due)>7]];
+  const G=[['להיום',x=>dayDiff(x.due)===0],['למחר',x=>dayDiff(x.due)===1],['השבוע',x=>dayDiff(x.due)>1&&dayDiff(x.due)<=7],['אחר כך',x=>dayDiff(x.due)>7]];
   $('list').innerHTML=O.length?G.map(([g,f])=>{const L=O.filter(f);return L.length?`<li class="grp${g==='באיחור'?' late':''}" data-g="${g}" role="button" aria-expanded="${!cg.has(g)}">${cg.has(g)?'◂ ':''}${g} (${L.length})${g==='באיחור'?' · זה קורה לכולם. מתחילים מאחת, או דוחים בכנות':''}</li>`+(cg.has(g)?'':L.map(item).join('')):''}).join(''):'<li class="empty">אין משימות פתוחות. להוספה: "להוסיף שיעורי בית" למעלה.</li>';
-  if(!O.length)$('addBox').open=true;
+  if(!O.length&&!lateT().length)$('addBox').open=true;
+  {const L=lateT();$('lateBox').style.display=L.length?'':'none';$('lateSum').textContent='פג זמנן ('+L.length+')';
+   $('llist').innerHTML=L.map(x=>`<li class="lt" data-id="${x.id}"><div><div class="nm">${esc(x.title)}</div><div class="meta">${esc(x.subj||'כללי')} · היה ל-${esc(x.due.slice(8,10)+'/'+x.due.slice(5,7))}</div></div><div class="row"><button data-a="0">להיום</button><button data-a="1">למחר</button><button data-a="x" class="bad">למחוק</button></div></li>`).join('')}
   $('dlist').innerHTML=(dAll?D:D.slice(0,30)).map(item).join('')+(D.length>30&&!dAll?'<li><button id="dMore" style="width:100%;margin-top:8px">להציג את כל '+D.length+'</button></li>':'');if($('dMore'))$('dMore').onclick=e=>{e.stopPropagation();dAll=true;renderList()};{const dt=D.filter(x=>x.doneOn===today()).length;$('doneSum').textContent='בוצעו ('+D.length+(dt?' · היום '+dt:'')+')'}$('doneBox').style.display=D.length?'':'none';
   {const sj=[...new Set(S.tasks.filter(x=>x.done).map(x=>x.subj).filter(Boolean))],rows=sj.map(s=>{const q=qSamples().filter(x=>x.subj===s),r=ratio(s);return q.length>=3?s+': '+(Math.round(avgPer(q)*10)/10)+' דק׳ לשאלה':r!==1?s+': פי '+r.toFixed(1)+' מההערכה':''}).filter(Boolean);
    for(const s of new Set(S.tasks.filter(x=>x.kind==='test'&&x.grade!=null).map(x=>x.subj))){const G=S.tasks.filter(x=>x.kind==='test'&&x.grade!=null&&x.subj===s).sort((a,b)=>a.due.localeCompare(b.due)).slice(-4).map(x=>x.grade);rows.push((s||'כללי')+': ציונים אחרונים '+G.join(', '))}
@@ -904,6 +910,8 @@ $('ef').onsubmit=e=>{e.preventDefault();const prev=JSON.stringify(S);
   let nt=null;if(!editing)nt=addTask(v);
   closeDlg();save();rerender();if(nt)work('מוסיף משימה',planSteps([nt.id]),()=>{});const nr=nt&&nt.kind==='test'?S.tasks.filter(x=>x.parent===nt.id).length:0;toast((wasEdit?'נשמר':'נוסף: '+v.title)+(nr?' · נוספו '+nr+' חזרות לפני המבחן':'')+(v.due<today()?'. שימו לב: התאריך כבר עבר':''),prev)};
 $('eDup').onclick=()=>{if(!editing)return;const prev=JSON.stringify(S),e=editing,c=addTask({...e,subs:e.subs.map(x=>({t:x.t,d:false})),start:''});closeDlg();save();rerender();toast('שוכפל: '+c.title,prev)};
+function lateAct(ids,a){if(!ids.length)return;const prev=JSON.stringify(S);for(const id of ids){if(a==='x')delTask(id);else{const x=S.tasks.find(y=>y.id===id);if(x){x.due=addD(today(),+a);touch(x)}}}save();rerender();toast(a==='x'?(ids.length>1?'נמחקו '+ids.length+' משימות':'נמחק'):(ids.length>1?'הוחזרו '+ids.length+' משימות':'הוחזר ל'+(a==='0'?'היום':'מחר')),prev)}
+if(typeof document!=='undefined'){$('llist').onclick=e=>{const b=e.target.closest('button[data-a]');if(!b)return;lateAct([+b.closest('li').dataset.id],b.dataset.a)};$('lateAll').onclick=()=>lateAct(lateT().map(x=>x.id),'0');$('lateDel').onclick=()=>{const L=lateT();if(confirm('למחוק '+L.length+' משימות שפג זמנן? אפשר לבטל מיד אחרי.'))lateAct(L.map(x=>x.id),'x')}}
 $('eDel').onclick=()=>{if(!editing)return;const prev=JSON.stringify(S);const t=editing;delTask(t.id);closeDlg();save();rerender();toast('נמחק: '+t.title+(t.kind==='test'?' וגם החזרות שלו':''),prev)};
 
 // ---- paste preview ----

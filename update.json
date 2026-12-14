@@ -1,13 +1,13 @@
 {
- "v": "3.32",
- "code": 61,
+ "v": "3.33",
+ "code": 62,
  "shell": 1,
  "notes": [
-  "כפתור 'חזרה למשימות' בהגדרות תמיד עובד ונשאר למעלה"
+  "משימות שפג זמנן עוברות לאזור נפרד: להחזיר להיום, למחר או למחוק"
  ],
  "files": {
   "boot.js": "6a49e37e4942f9c9135d94eb4bb7988ce87054799bd28674f57bcc41bf4bb6a9",
-  "index.html": "8a96bf42ecc61106b6b31990d6e976b2009f43c2fa21b9e38e89515a5a2fe864",
-  "version.js": "9926a16a151c1af3c6509ed201ce47bb330130a8723c1f459ded744cd0333ca2"
+  "index.html": "1ab53de79b0574634db060b5317d0c0a536fa92dbced0d83cdd76196f80cd5a9",
+  "version.js": "d201c2dcc1341f11e6136de19a3e0fcf23936cff896bde9d6794c4390f698463"
  }
 }
