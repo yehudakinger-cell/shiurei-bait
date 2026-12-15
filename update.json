@@ -1,13 +1,13 @@
 {
- "v": "3.35",
- "code": 64,
+ "v": "3.36",
+ "code": 65,
  "shell": 1,
  "notes": [
-  "שאלות חזרה: כל שאלה משימת חזרה נפרדת, בלי משימת מבחן"
+  "משימות עם שעה מסודרות לפי השעה: 11:00 לפני 12:00"
  ],
  "files": {
   "boot.js": "6a49e37e4942f9c9135d94eb4bb7988ce87054799bd28674f57bcc41bf4bb6a9",
-  "index.html": "8c059fbdec3ff78d980300651f1ef7ec8154dcdedcac440d64f1ac650f0e34a1",
-  "version.js": "b4c9fb8cc1aaadf051f7123ca8c9d97f3453aee9a0680577210ed4868904fa18"
+  "index.html": "8d3f10ab3fff30e19adc4be06be6a677b6b83366c332aaf7603356a7c1d5e7f1",
+  "version.js": "3c93ce1496c4b5b7ada32ec5ad92feadbf5678c82e1bf7a29acc00b0bdbaa1f7"
  }
 }

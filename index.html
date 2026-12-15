@@ -379,7 +379,9 @@ const frac=t=>t.subs.length?t.subs.filter(x=>x.d).length/t.subs.length:0;
 const remain=t=>Math.max(5,Math.round(real(t)*(1-frac(t))-(t.subs.length?0:(t.spent||0)/60)));
 const isLate=t=>!t.done&&dayDiff(t.due)<0;
 const lateT=()=>S.tasks.filter(isLate).sort((a,b)=>b.due.localeCompare(a.due)||a.id-b.id);
-const openT=()=>S.tasks.filter(t=>!t.done&&!isLate(t)).sort((a,b)=>a.due.localeCompare(b.due)||a.id-b.id);
+// a task with a set time sorts by that day and hour (11:00 before 12:00), before untimed tasks of the same day
+const stKey=t=>t.start?String(t.start).slice(0,10):t.due;
+const openT=()=>S.tasks.filter(t=>!t.done&&!isLate(t)).sort((a,b)=>stKey(a).localeCompare(stKey(b))||(a.start?0:1)-(b.start?0:1)||String(a.start).localeCompare(String(b.start))||a.due.localeCompare(b.due)||a.id-b.id);
 
 // earliest-deadline-first plan over the next 14 days within free minutes per weekday
 let planK='',planV=null;
@@ -676,7 +678,7 @@ function todayLine(){const P=plan(),d0=P.days[0],left=Math.round(d0.used),D=S.ta
   return '<div class="today"><div class="lab">היום: '+(D.length?'בוצעו '+D.length+', ':'')+(d0.items.length?'נשארו '+d0.items.length+' בתוכנית ('+dur(left).replace('בערך ','')+')':'סיימת את התוכנית של היום')+'</div><div class="prog" role="progressbar" aria-label="התקדמות היום" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'"><i style="width:'+pct+'%"></i></div></div>'}
 function pick(){const P=plan();const ids=P.days[0].items.map(x=>x.t);const o=[...ids,...openT()].filter((t,i,a)=>a.indexOf(t)===i&&!skip.has(t.id));
   // mix subjects: if the last finished task was the same subject, take an equally urgent task of another subject first
-  const ls=S.tasks.filter(x=>x.done&&x.doneOn===today()).sort((a,b)=>b.u-a.u)[0];if(ls&&o[0]&&o[0].subj===ls.subj&&!(S.timer&&S.timer.id===o[0].id)){const j=o.slice(1,5).findIndex(x=>x.due===o[0].due&&x.subj!==o[0].subj);if(j>=0)return o[j+1]}
+  const ls=S.tasks.filter(x=>x.done&&x.doneOn===today()).sort((a,b)=>b.u-a.u)[0];if(ls&&o[0]&&!o[0].start&&o[0].subj===ls.subj&&!(S.timer&&S.timer.id===o[0].id)){const j=o.slice(1,5).findIndex(x=>x.due===o[0].due&&x.subj!==o[0].subj);if(j>=0)return o[j+1]}
   return o[0]}
 
 let askId=0;
